@@ -113,7 +113,7 @@ class HybridRetrieval:
 
 if __name__ == "__main__":
     retriever = HybridRetrieval()
-    query="who is vishnu?"
-    results = retriever.hybrid_search(query, top_k=3)
+    query="what is routing?"
+    results = retriever.hybrid_search(query, top_k=6)
     for result in results:
         print(result)
