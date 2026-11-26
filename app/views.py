@@ -1,21 +1,20 @@
-import os
-import yaml
-import logging
-from groq import Groq  
-from .retriever import HybridRetrieval 
-from dotenv import load_dotenv
-import json
-from typing import AsyncGenerator
-from groq import AsyncGroq
 import asyncio
+import logging
+import os
 import re
+
+import yaml
+from dotenv import load_dotenv
+from groq import AsyncGroq
+
+from .retriever import HybridRetrieval
 
 load_dotenv()
 
 logger = logging.getLogger(__name__)
 
 retriever = HybridRetrieval()
-groq_client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+groq_client = AsyncGroq(api_key=os.getenv("GROQ_API_KEY"))
 
 PROMPT_PATH = os.path.join(os.path.dirname(__file__), "../prompts.yaml")
 with open(PROMPT_PATH, "r", encoding="utf-8") as f:
@@ -23,13 +22,9 @@ with open(PROMPT_PATH, "r", encoding="utf-8") as f:
 
 prompt_template = prompts["rag_chat_prompt"]
 
-groq_client = AsyncGroq()
 
-async def generate_rag_response(query: str) -> AsyncGenerator[str, None]:
-    """
-    Executes hybrid search, formats context via prompt template, 
-    and yields SSE formatted chunks (streaming tokens, then used sources).
-    """
+async def generate_rag_response(query: str) -> dict:
+    """Execute hybrid search, format context via prompt template, and return a non-streaming RAG response."""
     try:
         logger.info(f"Running hybrid search for query: {query}")
 
@@ -39,76 +34,42 @@ async def generate_rag_response(query: str) -> AsyncGenerator[str, None]:
             search_results = await asyncio.to_thread(retriever.hybrid_search, query=query)
 
         if not search_results:
-            fallback_msg = "I cannot find the answer in the provided documents."
-            yield f"data: {json.dumps({'type': 'token', 'text': fallback_msg})}\n\n"
-            yield f"data: {json.dumps({'type': 'sources', 'sources': []})}\n\n"
-            yield "data: [DONE]\n\n"
-            return
+            return {"answer": "I cannot find the answer in the provided documents.", "sources": []}
 
         context = []
         source_map = {}
 
         for idx, hit in enumerate(search_results, start=1):
-            source_data = hit.get("source") or {}
+            source_data = hit.get("source") if isinstance(hit.get("source"), dict) else {}
+            source_url = (hit.get("source_url") or source_data.get("source_url") or "").strip()
+            title = (hit.get("title") or source_data.get("title") or source_data.get("document_name") or source_data.get("source") or f"Document-{idx}").strip()
+            chapter = (hit.get("chapter") or source_data.get("chapter") or "").strip()
+            heading = (hit.get("heading") or source_data.get("heading") or source_data.get("section") or "").strip()
+            text_content = (hit.get("content") or hit.get("text") or "").strip()
 
-            if isinstance(source_data, dict):
-                source_url = source_data.get("source_url", "").strip()
-                document_name = (
-                    source_data.get("document_name")
-                    or source_data.get("source")
-                    or f"Document-{idx}"
-                )
-                section = source_data.get("section", "")
-            elif isinstance(source_data, str):
-                source_url = source_data.strip()
-                document_name = f"Document-{idx}"
-                section = ""
-            else:
-                source_url = ""
-                document_name = f"Document-{idx}"
-                section = ""
+            if not text_content:
+                continue
 
-            text_content = hit.get("text", "").strip()
             tag = f"[Source-{idx}]"
-
             if source_url:
-                source_map[tag] = {
-                    "source_url": source_url,
-                    "document_name": document_name,
-                    "section": section,
-                }
+                source_map[tag] = {"id": tag, "source_url": source_url, "title": title, "chapter": chapter, "heading": heading}
 
-            context.append(f"{tag}\n{text_content}")
+            meta_line = " | ".join(part for part in (title, chapter, heading, source_url) if part)
+            context.append(f"{tag} ({meta_line})\n{text_content}" if meta_line else f"{tag}\n{text_content}")
+
+        if not context:
+            return {"answer": "I cannot find the answer in the provided documents.", "sources": []}
 
         formatted_context = "\n\n---\n\n".join(context)
-        final_prompt = prompt_template.format(
-            context=formatted_context,
-            query=query,
-            user_prompt=query,
-        )
+        final_prompt = prompt_template.format(context=formatted_context, query=query, user_prompt=query)
 
-        # 4. Stream response from Groq
-        chat_completion_stream = await groq_client.chat.completions.create(
-            messages=[{"role": "user", "content": final_prompt}],
-            model="openai/gpt-oss-20b",
-            temperature=0.1,
-            stream=True,
-        )
+        chat_completion = await groq_client.chat.completions.create(messages=[{"role": "user", "content": final_prompt}], model="openai/gpt-oss-20b", temperature=0.1, stream=False)
 
-        full_generated_text = ""
-
-        async for chunk in chat_completion_stream:
-            if chunk.choices and len(chunk.choices) > 0:
-                delta = chunk.choices[0].delta
-                token = getattr(delta, "content", None)
-                if token:
-                    full_generated_text += token
-                    yield f"data: {json.dumps({'type': 'token', 'text': token})}\n\n"
+        full_generated_text = (chat_completion.choices[0].message.content or "").strip() if chat_completion.choices else ""
 
         cited_tags = set(re.findall(r"\[Source-\d+\]", full_generated_text))
         used_sources = []
         seen_urls = set()
-
         target_tags = sorted(cited_tags) if cited_tags else list(source_map.keys())
 
         for tag in target_tags:
@@ -117,21 +78,10 @@ async def generate_rag_response(query: str) -> AsyncGenerator[str, None]:
                 url = meta["source_url"]
                 if url and url not in seen_urls:
                     seen_urls.add(url)
-                    used_sources.append({
-                        "id": tag,
-                        "source_url": url,
-                        "document_name": meta["document_name"],
-                        "section": meta["section"],
-                    })
+                    used_sources.append(meta)
 
-        yield f"data: {json.dumps({'type': 'sources', 'sources': used_sources})}\n\n"
-        yield "data: [DONE]\n\n"
-
-    except asyncio.CancelledError:
-        logger.info("Client disconnected during stream generation.")
-        raise
+        return {"answer": full_generated_text, "sources": used_sources}
 
     except Exception as e:
         logger.error(f"Error in generate_rag_response: {str(e)}")
-        yield f"data: {json.dumps({'type': 'error', 'message': str(e)})}\n\n"
-        yield "data: [DONE]\n\n"
+        raise

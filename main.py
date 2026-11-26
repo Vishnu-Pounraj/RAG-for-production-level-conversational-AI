@@ -1,9 +1,8 @@
-from fastapi import FastAPI , UploadFile , File , HTTPException , Request , status
+from fastapi import FastAPI , UploadFile , File , HTTPException , status
 from pydantic import HttpUrl
 import logging
 import os
 import chromadb
-import asyncio
 from botocore.exceptions import NoCredentialsError
 from app import data_access as S3_FILE
 from app.scripts import pdf_scrape as PDF_SCRAPE
@@ -13,7 +12,6 @@ from app.models import  ChatRequest , ChatResponse
 from app.views import generate_rag_response
 from app.scripts import web_scrape as WEB_SCRAPE
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
 
 app = FastAPI()
 
@@ -83,39 +81,15 @@ async def upload_website_scrape(url:HttpUrl):
    
 
 @app.post("/chat")
-async def chat_endpoint(request: ChatRequest, req: Request):
-    """
-    Receive user query and return the RAG answer as an SSE stream.
-    Monitors client disconnection to cleanly stop token generation.
-    """
+async def chat_endpoint(request: ChatRequest):
+    """Receive user query and return the non-streaming RAG answer and sources."""
     logger.info(f"Received chat request: {request.query}")
 
     try:
-        async def event_publisher():
-            try:
-                async for chunk in generate_rag_response(query=request.query):
-
-                    if await req.is_disconnected():
-                        logger.info(f"Client disconnected; aborting generation for query: {request.query}")
-                        break
-                    yield chunk
-            except asyncio.CancelledError:
-                logger.info("Client stream task cancelled.")
-                raise
-
-        return StreamingResponse(
-            event_publisher(),
-            media_type="text/event-stream",
-            headers={
-                "Content-Type": "text/event-stream; charset=utf-8",
-                "Cache-Control": "no-cache, no-transform",
-                "Connection": "keep-alive",
-                "X-Accel-Buffering": "no",  # Disables proxy buffering in Nginx
-            },
-        )
+        return await generate_rag_response(query=request.query)
     except Exception as e:
-        logger.exception(f"Failed to initialize chat stream: {str(e)}")
-        raise HTTPException(status_code=500, detail="Failed to initiate chat stream")
+        logger.exception(f"Failed to generate chat response: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to generate chat response")
 
 @app.delete("/delete-collection")
 def delete_chroma_collection():
