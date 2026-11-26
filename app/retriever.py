@@ -1,70 +1,153 @@
-import chromadb
 import logging
 import os
-from langchain_huggingface import HuggingFaceEmbeddings
-# from sentence_transformers import SentenceTransformer
-from rank_bm25 import BM25Okapi
+import re
+import chromadb
 import numpy as np
-from . import constant as CONSTANT
 from dotenv import load_dotenv
+from langchain_huggingface import HuggingFaceEmbeddings
+from rank_bm25 import BM25Okapi
+from sentence_transformers import CrossEncoder
+from . import constant as CONSTANT
 
 load_dotenv()
 
-logger=logging.getLogger(__name__)
+logger = logging.getLogger(__name__)
+
+_STOPWORDS = {
+    "a", "an", "and", "are", "as", "at", "be", "by", "can", "do", "does",
+    "for", "from", "had", "has", "have", "how", "i", "in", "is", "it", "its",
+    "me", "my", "of", "on", "or", "our", "tell", "that", "the", "their",
+    "them", "there", "these", "they", "this", "to", "us", "was", "we",
+    "were", "what", "when", "where", "which", "who", "why", "will", "with",
+    "you", "your",
+}
 
 
 class HybridRetrieval:
-    def __init__(self,collection_name=CONSTANT.CHROMA_COLLECTIONS , model_name="all-MiniLM-L6-v2"):
-        """Initializes the dense embedding and BM25 index."""
+    def __init__(self, collection_name: str = CONSTANT.CHROMA_COLLECTIONS, model_name: str = "all-MiniLM-L6-v2", reranker_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"):
+        """Initializes dense embeddings, ChromaDB, BM25 index, and CrossEncoder reranker."""
         logger.info(f"Loading QueryEmbedding: {model_name}...")
-        self.embedding = HuggingFaceEmbeddings(model_name=model_name)
+        self.embedding = HuggingFaceEmbeddings(model_name=model_name, encode_kwargs={"normalize_embeddings": True})
         logger.info("Connecting to ChromaDB...")
-        self.client = chromadb.CloudClient(api_key=os.getenv("CHROMA_API_KEY"),tenant=os.getenv("TENANT"),database=os.getenv("DATABASE"))
-        self.collection_name = CONSTANT.CHROMA_COLLECTIONS
-        # self.client=chromadb.PersistentClient(path=CONSTANT.CHROMA_DIRS)
-        self.collection = self.client.get_or_create_collection(name=collection_name)
+        self.collection_name = collection_name
+        if os.getenv("CHROMA_API_KEY"):
+            self.client = chromadb.CloudClient(api_key=os.getenv("CHROMA_API_KEY"), tenant=os.getenv("TENANT"), database=os.getenv("DATABASE"))
+        else:
+            self.client = chromadb.PersistentClient(path=CONSTANT.CHROMA_DIRS)
+        self.collection = self.client.get_or_create_collection(name=self.collection_name)
 
-        self.corpus_texts=[]
-        self.corpus_ids=[]
+        self.corpus_texts = []
+        self.corpus_ids = []
         self.corpus_metadatas = []
-        self.bm25_index=None
+        self.bm25_index = None
         self._bm25_search_index()
 
+        self.reranker = self._load_reranker(reranker_model)
+
+    def _load_reranker(self, reranker_model: str):
+        try:
+            logger.info(f"Loading Reranker: {reranker_model}...")
+            return CrossEncoder(reranker_model)
+        except Exception:
+            try:
+                return CrossEncoder(reranker_model, local_files_only=True)
+            except Exception as exc:
+                logger.warning(f"CrossEncoder unavailable ({exc}); falling back to RRF ranking.")
+                return None
+
+    def _tokenize(self, text: str) -> list[str]:
+        tokens = re.findall(r"[a-z0-9]+(?:[._-][a-z0-9]+)*", (text or "").lower())
+        return [tok for tok in tokens if tok not in _STOPWORDS and len(tok) > 1]
+
+    def _build_bm25_text(self, text: str, metadata: dict) -> str:
+        if not metadata:
+            return text
+        meta_parts = [
+            str(metadata.get(k, "") or "").strip()
+            for k in ("document_title", "chapter", "section", "subsection", "heading", "title", "page_or_slide")
+        ]
+        prefix = " ".join(part for part in meta_parts if part)
+        return f"{prefix}\n{text}" if prefix else text
+
+    def _format_rerank_text(self, text: str, metadata: dict) -> str:
+        if not metadata:
+            return text
+        parts = []
+        for k in ("document_title", "chapter", "section", "subsection", "heading"):
+            val = str(metadata.get(k, "") or "").strip()
+            if val and val not in parts:
+                parts.append(val)
+        return f"[{' > '.join(parts)}]\n{text}" if parts else text
+
+    def _matches_filters(self, metadata: dict, filters: dict) -> bool:
+        if not filters:
+            return True
+        for key, expected in filters.items():
+            actual = metadata.get(key)
+            if isinstance(expected, dict):
+                if "$in" in expected and actual not in expected["$in"]:
+                    return False
+                if "$eq" in expected and actual != expected["$eq"]:
+                    return False
+                if "$ne" in expected and actual == expected["$ne"]:
+                    return False
+            elif actual != expected:
+                return False
+        return True
+
     def _bm25_search_index(self):
-        """Sync chroma documents to in memory of bm25"""
+        """Sync ChromaDB documents and metadata into in-memory BM25."""
         total_count = self.collection.count()
-        data = self.collection.get(limit=total_count,include=["documents", "metadatas"])
-        if data and data["documents"]:
+        if total_count <= 0:
+            self.corpus_texts = []
+            self.corpus_ids = []
+            self.corpus_metadatas = []
+            self.bm25_index = None
+            return
+
+        data = self.collection.get(limit=total_count, include=["documents", "metadatas"])
+        if data and data.get("documents"):
             self.corpus_texts = data["documents"]
             self.corpus_ids = data["ids"]
-            self.corpus_metadatas = data["metadatas"] if data["metadatas"] else [{}] * len(data["documents"])
+            self.corpus_metadatas = data["metadatas"] if data.get("metadatas") else [{}] * len(self.corpus_texts)
 
-            tokenized_corpus=[doc.lower().split() for doc in self.corpus_texts] 
+            tokenized_corpus = [
+                self._tokenize(self._build_bm25_text(doc, meta or {}))
+                for doc, meta in zip(self.corpus_texts, self.corpus_metadatas)
+            ]
             self.bm25_index = BM25Okapi(tokenized_corpus)
         else:
             self.bm25_index = None
 
+    def refresh_index(self):
+        """Re-syncs collection handle and BM25 index after new documents are ingested."""
+        self.collection = self.client.get_or_create_collection(name=self.collection_name)
+        self._bm25_search_index()
+
     def add_documents(self, documents: list[str], ids: list[str], metadatas: list[dict] = None):
         """Adds documents to both ChromaDB and the BM25 index."""
         doc_embeddings = self.embedding.embed_documents(documents)
-        self.collection.add(
-                documents=documents,
-                embeddings=doc_embeddings,
-                ids=ids,
-                metadatas=metadatas
-            )
+        self.collection.add(documents=documents, embeddings=doc_embeddings, ids=ids, metadatas=metadatas)
         self._bm25_search_index()
 
-    def search_dense(self, query: str, top_k: int = 2) -> list[dict]:
+    def search_dense(self, query: str, top_k: int = 3, filters: dict = None) -> list[dict]:
         """Runs semantic vector search."""
+        total_count = self.collection.count()
+        if total_count <= 0 or top_k <= 0:
+            return []
+
         query_embedding = self.embedding.embed_query(query)
-        results = self.collection.query(
-            query_embeddings=[query_embedding],
-            n_results=top_k
-        )
-        
+        query_kwargs = {
+            "query_embeddings": [query_embedding],
+            "n_results": min(top_k, total_count),
+        }
+        if filters:
+            query_kwargs["where"] = filters
+
+        results = self.collection.query(**query_kwargs)
+
         dense_result = []
-        if results["ids"] and results["ids"][0]:
+        if results.get("ids") and results["ids"][0]:
             for doc_id, text, dist, meta in zip(results["ids"][0], results["documents"][0], results["distances"][0], results["metadatas"][0]):
                 dense_result.append({
                     "id": doc_id,
@@ -73,47 +156,111 @@ class HybridRetrieval:
                 })
         return dense_result
 
-    def search_sparse(self, query: str, top_k: int = 2) -> list[dict]:
-        """Runs lexical keyword search via BM25."""
-        if not self.bm25_index:
+    def search_sparse(self, query: str, top_k: int = 3, filters: dict = None) -> list[dict]:
+        """Runs metadata-aware lexical keyword search via BM25."""
+        if not self.bm25_index or top_k <= 0:
             return []
-            
-        tokenized_query = query.lower().split()
+
+        tokenized_query = self._tokenize(query)
+        if not tokenized_query:
+            return []
+
         scores = self.bm25_index.get_scores(tokenized_query)
-        top_indices = np.argsort(scores)[::-1][:top_k]
-        
+        top_indices = np.argsort(scores)[::-1]
+
         sparse_result = []
         for idx in top_indices:
             score = float(scores[idx])
-            if score > 0:
-                sparse_result.append({
-                    "id": self.corpus_ids[idx],
-                    "text": self.corpus_texts[idx],
-                    "source": self.corpus_metadatas[idx] ,
-                })
+            if score <= 0:
+                break
+            meta = self.corpus_metadatas[idx] or {}
+            if filters and not self._matches_filters(meta, filters):
+                continue
+            sparse_result.append({
+                "id": self.corpus_ids[idx],
+                "text": self.corpus_texts[idx],
+                "source": meta,
+            })
+            if len(sparse_result) >= top_k:
+                break
         return sparse_result
 
-    def hybrid_search(self, query: str , top_k:int=2) -> list[dict]:
-        """
-        Runs both searches independently, combines results, 
-        and removes duplicates if a document was found by both methods.
-        """
-        dense_results = self.search_dense(query, top_k=top_k)
-        sparse_results = self.search_sparse(query, top_k=top_k)
-        
-        seen_ids = set()
-        combined_result = []
-        
-        for hit in dense_results + sparse_results:
-            if hit["id"] not in seen_ids:
-                seen_ids.add(hit["id"])
-                combined_result.append(hit)
+    def _rrf_fuse(self, dense_results: list[dict], sparse_results: list[dict], rrf_k: int = 60) -> list[dict]:
+        """Combines dense and sparse results using Reciprocal Rank Fusion."""
+        rrf_scores = {}
+        hits_by_id = {}
 
-        return combined_result
+        for rank, hit in enumerate(dense_results, start=1):
+            doc_id = hit["id"]
+            rrf_scores[doc_id] = rrf_scores.get(doc_id, 0.0) + 1.0 / (rrf_k + rank)
+            hits_by_id[doc_id] = hit
+
+        for rank, hit in enumerate(sparse_results, start=1):
+            doc_id = hit["id"]
+            rrf_scores[doc_id] = rrf_scores.get(doc_id, 0.0) + 1.0 / (rrf_k + rank)
+            if doc_id not in hits_by_id:
+                hits_by_id[doc_id] = hit
+
+        fused = []
+        for doc_id, score in sorted(rrf_scores.items(), key=lambda x: x[1], reverse=True):
+            hit = hits_by_id[doc_id]
+            fused.append({
+                "id": hit["id"],
+                "text": hit["text"],
+                "source": hit["source"],
+                "rrf_score": round(score, 6),
+            })
+        return fused
+
+    def _rerank(self, query: str, candidates: list[dict], score_threshold: float = None) -> list[dict]:
+        """Reranks fused candidates using CrossEncoder."""
+        if not candidates or self.reranker is None:
+            return candidates
+
+        pairs = [(query, self._format_rerank_text(h["text"], h.get("source"))) for h in candidates]
+        scores = self.reranker.predict(pairs)
+
+        reranked = []
+        for hit, score in zip(candidates, scores):
+            rerank_score = round(float(score), 4)
+            if score_threshold is not None and rerank_score < score_threshold:
+                continue
+            reranked.append({
+                "id": hit["id"],
+                "text": hit["text"],
+                "source": hit["source"],
+                "rrf_score": hit["rrf_score"],
+                "rerank_score": rerank_score,
+            })
+
+        reranked.sort(key=lambda x: (x["rerank_score"], x["rrf_score"]), reverse=True)
+        return reranked
+
+    def _format_result(self, hit: dict) -> dict:
+        meta = hit.get("source") if isinstance(hit.get("source"), dict) else {}
+        return {"title": meta.get("title") or meta.get("document_title") or "", "chapter": meta.get("chapter") or "", "heading": meta.get("heading") or meta.get("section") or "", "content": (hit.get("text") or "").strip(), "source_url": meta.get("source_url") or ""}
+
+    def hybrid_search(self, query: str, top_k: int = 6, filters: dict = None, score_threshold: float = None) -> list[dict]:
+        """Runs dense + BM25 search, fuses via RRF, reranks with CrossEncoder, and returns formatted LMS fields."""
+        if not query or not query.strip() or top_k <= 0:
+            return []
+
+        candidate_k = max(top_k * 3, 12)
+        dense_results = self.search_dense(query, top_k=candidate_k, filters=filters)
+        sparse_results = self.search_sparse(query, top_k=candidate_k, filters=filters)
+
+        fused = self._rrf_fuse(dense_results, sparse_results)
+        reranked = self._rerank(query, fused, score_threshold=score_threshold)
+        return [self._format_result(hit) for hit in reranked[:top_k]]
+
 
 if __name__ == "__main__":
+    import json
+    logging.basicConfig(level=logging.INFO)
     retriever = HybridRetrieval()
-    query="what is routing?"
+    query = "what is switching?"
     results = retriever.hybrid_search(query, top_k=6)
-    for result in results:
-        print(result)
+    if not results:
+        print(f"No results found in collection '{retriever.collection_name}' (count={retriever.collection.count()}).")
+    else:
+        print(json.dumps(results, indent=2))

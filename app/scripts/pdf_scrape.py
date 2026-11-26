@@ -151,12 +151,7 @@ class PDFExtractor:
 
         return all_extracted_data
 
-    def _extract_by_extension(
-        self,
-        file_source: str | io.BytesIO,
-        file_name: str,
-        doc_id: str,
-    ) -> list[dict[str, Any]]:
+    def _extract_by_extension(self, file_source: str | io.BytesIO, file_name: str, doc_id: str) -> list[dict[str, Any]]:
         lower_name = file_name.lower()
         if lower_name.endswith(".pdf"):
             return self._extract_pdf(file_source, doc_id=doc_id, file_name=file_name)
@@ -167,21 +162,7 @@ class PDFExtractor:
         logger.warning(f"Unsupported file format: {file_name}")
         return []
 
-    @staticmethod
-    def _build_record(
-        *,
-        title: str,
-        content: str,
-        doc_id: str,
-        file_name: str,
-        doc_title: str,
-        heading: str,
-        source_type: str,
-        chapter: str = "",
-        section: str = "",
-        subsection: str = "",
-        page_or_slide: str | int | None = None,
-    ) -> dict[str, Any]:
+    def _build_record(self, title: str, content: str, doc_id: str, file_name: str, doc_title: str, heading: str, source_type: str, chapter: str = "", section: str = "", subsection: str = "", page_or_slide: str | int | None = None) -> dict[str, Any]:
         """Build a standardized RAG record with hierarchical TOC metadata."""
         metadata: dict[str, Any] = {
             "document_id": doc_id,
@@ -202,15 +183,13 @@ class PDFExtractor:
             "metadata": metadata,
         }
 
-    @staticmethod
-    def _clean_title_from_filename(file_name: str) -> str:
+    def _clean_title_from_filename(self, file_name: str) -> str:
         stem = os.path.splitext(os.path.basename(file_name))[0]
         cleaned = re.sub(r"[_\-]+", " ", stem).strip()
         cleaned = re.sub(r"\s+", " ", cleaned)
         return cleaned or os.path.basename(file_name)
 
-    @classmethod
-    def _resolve_doc_title(cls, candidate: str | None, file_name: str) -> str:
+    def _resolve_doc_title(self, candidate: str | None, file_name: str) -> str:
         if candidate:
             cleaned = re.sub(r"\s+", " ", candidate).strip()
             lowered = cleaned.lower()
@@ -221,10 +200,9 @@ class PDFExtractor:
                 and not lowered.endswith((".pdf", ".docx", ".ppt", ".pptx"))
             ):
                 return cleaned
-        return cls._clean_title_from_filename(file_name)
+        return self._clean_title_from_filename(file_name)
 
-    @staticmethod
-    def _infer_heading_level(text: str) -> int | None:
+    def _infer_heading_level(self, text: str) -> int | None:
         """Infer heading depth (1=chapter, 2=section, 3=subsection) from numbering or keywords."""
         stripped = re.sub(r"\s+", " ", text).strip()
         if not stripped or len(stripped) > 160:
@@ -240,12 +218,7 @@ class PDFExtractor:
             return 1
         return None
 
-    @staticmethod
-    def _update_hierarchy(
-        hierarchy: dict[str, str],
-        level: int,
-        heading: str,
-    ) -> dict[str, str]:
+    def _update_hierarchy(self, hierarchy: dict[str, str], level: int, heading: str) -> dict[str, str]:
         updated = dict(hierarchy)
         if level <= 1:
             updated["chapter"] = heading
@@ -279,16 +252,14 @@ class PDFExtractor:
             logger.warning(f"Failed to OCR image ({context_label}): {img_err}")
             return ""
 
-    @staticmethod
-    def _read_stream_bytes(file_path: str | io.BytesIO) -> bytes:
+    def _read_stream_bytes(self, file_path: str | io.BytesIO) -> bytes:
         if isinstance(file_path, io.BytesIO):
             file_path.seek(0)
             return file_path.read()
         with open(file_path, "rb") as f:
             return f.read()
 
-    @staticmethod
-    def _strip_leading_heading(text: str, heading: str) -> str:
+    def _strip_leading_heading(self, text: str, heading: str) -> str:
         lines = text.splitlines()
         if not lines:
             return ""
@@ -298,8 +269,7 @@ class PDFExtractor:
             return "\n".join(lines[1:]).strip()
         return text.strip()
 
-    @staticmethod
-    def _is_toc_like_page(page_text: str) -> bool:
+    def _is_toc_like_page(self, page_text: str) -> bool:
         lines = [line.strip() for line in page_text.splitlines() if line.strip()]
         if not lines:
             return False
@@ -350,11 +320,7 @@ class PDFExtractor:
 
         return page_elements
 
-    @staticmethod
-    def _find_heading_y_on_page(
-        elements: list[tuple[float, float, str]],
-        heading: str,
-    ) -> float | None:
+    def _find_heading_y_on_page(self, elements: list[tuple[float, float, str]], heading: str) -> float | None:
         norm_heading = re.sub(r"\s+", " ", heading).strip().lower()
         if not norm_heading:
             return None
@@ -368,10 +334,7 @@ class PDFExtractor:
                 return y0
         return None
 
-    def _detect_pdf_headings_without_toc(
-        self,
-        pdf: fitz.Document,
-    ) -> list[tuple[int, str, int, float | None]]:
+    def _detect_pdf_headings_without_toc(self, pdf: fitz.Document) -> list[tuple[int, str, int, float | None]]:
         """Detect structural headings via numbering and font-size tiers when no PDF outline exists."""
         font_counts: Counter[float] = Counter()
         line_candidates: list[tuple[int, str, float, bool, float]] = []
@@ -409,10 +372,7 @@ class PDFExtractor:
             return []
 
         body_size = font_counts.most_common(1)[0][0]
-        large_sizes = sorted(
-            {round(sz, 1) for _, _, sz, _, _ in line_candidates if sz >= body_size * 1.18},
-            reverse=True,
-        )
+        large_sizes = sorted({round(sz, 1) for _, _, sz, _, _ in line_candidates if sz >= body_size * 1.18}, reverse=True)
         size_to_level = {sz: min(idx + 1, 3) for idx, sz in enumerate(large_sizes[:3])}
 
         detected: list[tuple[int, str, int, float | None]] = []
@@ -430,16 +390,7 @@ class PDFExtractor:
 
         return detected
 
-    def _slice_pdf_by_toc(
-        self,
-        *,
-        toc_entries: list[tuple[int, str, int, float | None]],
-        page_elements: dict[int, list[tuple[float, float, str]]],
-        total_pages: int,
-        doc_id: str,
-        display_name: str,
-        doc_title: str,
-    ) -> list[dict[str, Any]]:
+    def _slice_pdf_by_toc(self, *, toc_entries: list[tuple[int, str, int, float | None]], page_elements: dict[int, list[tuple[float, float, str]]], total_pages: int, doc_id: str, display_name: str, doc_title: str) -> list[dict[str, Any]]:
         records: list[dict[str, Any]] = []
         hierarchy = {"chapter": "", "section": "", "subsection": ""}
 
@@ -481,18 +432,7 @@ class PDFExtractor:
                 if len(front_page_nums) == 1
                 else f"{front_page_nums[0]}-{front_page_nums[-1]}"
             )
-            records.append(
-                self._build_record(
-                    title=f"{doc_title} - Overview",
-                    content="\n\n".join(front_pages_text),
-                    doc_id=doc_id,
-                    file_name=display_name,
-                    doc_title=doc_title,
-                    heading="Overview",
-                    page_or_slide=front_label,
-                    source_type="pdf",
-                )
-            )
+            records.append(self._build_record(title=f"{doc_title} - Overview", content="\n\n".join(front_pages_text), doc_id=doc_id, file_name=display_name, doc_title=doc_title, heading="Overview", page_or_slide=front_label, source_type="pdf"))
 
         for idx, (level, heading, start_page, start_y) in enumerate(resolved_entries):
             hierarchy = self._update_hierarchy(hierarchy, level, heading)
@@ -543,30 +483,11 @@ class PDFExtractor:
                 if len(content_pages) == 1
                 else f"{content_pages[0]}-{content_pages[-1]}"
             )
-            records.append(
-                self._build_record(
-                    title=heading,
-                    content="\n\n".join(pages_text),
-                    doc_id=doc_id,
-                    file_name=display_name,
-                    doc_title=doc_title,
-                    chapter=hierarchy["chapter"],
-                    section=hierarchy["section"],
-                    subsection=hierarchy["subsection"],
-                    heading=heading,
-                    page_or_slide=page_label,
-                    source_type="pdf",
-                )
-            )
+            records.append(self._build_record(title=heading, content="\n\n".join(pages_text), doc_id=doc_id, file_name=display_name, doc_title=doc_title, chapter=hierarchy["chapter"], section=hierarchy["section"], subsection=hierarchy["subsection"], heading=heading, page_or_slide=page_label, source_type="pdf"))
 
         return records
 
-    def _extract_pdf(
-        self,
-        file_path: str | io.BytesIO,
-        doc_id: str = "doc_001",
-        file_name: str | None = None,
-    ) -> list[dict[str, Any]]:
+    def _extract_pdf(self, file_path: str | io.BytesIO, doc_id: str = "doc_001", file_name: str | None = None) -> list[dict[str, Any]]:
         """Extract TOC-structured records from a PDF using bookmarks, heading detection, or page fallback."""
         stream = self._read_stream_bytes(file_path)
         display_name = os.path.basename(
@@ -591,14 +512,7 @@ class PDFExtractor:
                 toc_entries = self._detect_pdf_headings_without_toc(pdf)
 
             if toc_entries:
-                records = self._slice_pdf_by_toc(
-                    toc_entries=toc_entries,
-                    page_elements=page_elements,
-                    total_pages=total_pages,
-                    doc_id=doc_id,
-                    display_name=display_name,
-                    doc_title=doc_title,
-                )
+                records = self._slice_pdf_by_toc(toc_entries=toc_entries, page_elements=page_elements, total_pages=total_pages, doc_id=doc_id, display_name=display_name, doc_title=doc_title)
                 if records:
                     return records
 
@@ -608,22 +522,10 @@ class PDFExtractor:
                 if not page_text:
                     continue
                 heading = f"Page {page_num}"
-                fallback_records.append(
-                    self._build_record(
-                        title=f"{doc_title} - {heading}",
-                        content=page_text,
-                        doc_id=doc_id,
-                        file_name=display_name,
-                        doc_title=doc_title,
-                        heading=heading,
-                        page_or_slide=str(page_num),
-                        source_type="pdf",
-                    )
-                )
+                fallback_records.append(self._build_record(title=f"{doc_title} - {heading}", content=page_text, doc_id=doc_id, file_name=display_name, doc_title=doc_title, heading=heading, page_or_slide=str(page_num), source_type="pdf"))
             return fallback_records
 
-    @staticmethod
-    def _docx_heading_level(para: Paragraph) -> int | None:
+    def _docx_heading_level(self, para: Paragraph) -> int | None:
         style_name = (para.style.name if para.style and para.style.name else "").strip()
         lower_style = style_name.lower()
 
@@ -641,7 +543,7 @@ class PDFExtractor:
         if not text:
             return None
 
-        inferred = PDFExtractor._infer_heading_level(text)
+        inferred = self._infer_heading_level(text)
         if inferred is not None:
             runs = [r for r in para.runs if r.text.strip()]
             is_bold = bool(runs) and all(bool(r.bold) for r in runs)
@@ -650,12 +552,7 @@ class PDFExtractor:
 
         return None
 
-    def _extract_docx(
-        self,
-        file_path: str | io.BytesIO,
-        doc_id: str = "doc_001",
-        file_name: str | None = None,
-    ) -> list[dict[str, Any]]:
+    def _extract_docx(self, file_path: str | io.BytesIO, doc_id: str = "doc_001", file_name: str | None = None) -> list[dict[str, Any]]:
         """Extract TOC/heading-structured records from a DOCX file in document reading order."""
         stream = self._read_stream_bytes(file_path)
         display_name = os.path.basename(
@@ -683,20 +580,7 @@ class PDFExtractor:
             if not body:
                 return
             heading = current_heading or doc_title
-            records.append(
-                self._build_record(
-                    title=heading,
-                    content=body,
-                    doc_id=doc_id,
-                    file_name=display_name,
-                    doc_title=doc_title,
-                    chapter=hierarchy["chapter"],
-                    section=hierarchy["section"],
-                    subsection=hierarchy["subsection"],
-                    heading=heading,
-                    source_type="docx",
-                )
-            )
+            records.append(self._build_record(title=heading, content=body, doc_id=doc_id, file_name=display_name, doc_title=doc_title, chapter=hierarchy["chapter"], section=hierarchy["section"], subsection=hierarchy["subsection"], heading=heading, source_type="docx"))
 
         for child in doc.element.body.iterchildren():
             if isinstance(child, CT_P):
@@ -732,8 +616,7 @@ class PDFExtractor:
         flush_buffer()
         return records
 
-    @staticmethod
-    def _convert_ppt_to_pptx_bytes(ppt_bytes: bytes) -> bytes | None:
+    def _convert_ppt_to_pptx_bytes(self, ppt_bytes: bytes) -> bytes | None:
         """Convert legacy binary `.ppt` to `.pptx` using LibreOffice if installed."""
         soffice = shutil.which("soffice") or shutil.which("libreoffice")
         if not soffice:
@@ -744,12 +627,7 @@ class PDFExtractor:
             with open(in_path, "wb") as f:
                 f.write(ppt_bytes)
             try:
-                subprocess.run(
-                    [soffice, "--headless", "--convert-to", "pptx", "--outdir", tmp_dir, in_path],
-                    check=True,
-                    capture_output=True,
-                    timeout=60,
-                )
+                subprocess.run([soffice, "--headless", "--convert-to", "pptx", "--outdir", tmp_dir, in_path], check=True, capture_output=True, timeout=60)
                 out_path = os.path.join(tmp_dir, "input.pptx")
                 if os.path.exists(out_path):
                     with open(out_path, "rb") as f:
@@ -758,12 +636,7 @@ class PDFExtractor:
                 logger.warning(f"LibreOffice conversion failed for .ppt: {err}")
         return None
 
-    def _extract_ppt_with_python_pptx(
-        self,
-        stream: bytes,
-        doc_id: str,
-        display_name: str,
-    ) -> list[dict[str, Any]]:
+    def _extract_ppt_with_python_pptx(self, stream: bytes, doc_id: str, display_name: str) -> list[dict[str, Any]]:
         prs = Presentation(io.BytesIO(stream))
         title_candidate = prs.core_properties.title if prs.core_properties else None
         if not title_candidate and len(prs.slides) > 0 and prs.slides[0].shapes.title:
@@ -849,30 +722,11 @@ class PDFExtractor:
             if not content:
                 content = slide_title
 
-            records.append(
-                self._build_record(
-                    title=heading,
-                    content=content,
-                    doc_id=doc_id,
-                    file_name=display_name,
-                    doc_title=doc_title,
-                    chapter=hierarchy["chapter"],
-                    section=hierarchy["section"],
-                    subsection=hierarchy["subsection"],
-                    heading=heading,
-                    page_or_slide=f"Slide {slide_idx}",
-                    source_type="ppt",
-                )
-            )
+            records.append(self._build_record(title=heading, content=content, doc_id=doc_id, file_name=display_name, doc_title=doc_title, chapter=hierarchy["chapter"], section=hierarchy["section"], subsection=hierarchy["subsection"], heading=heading, page_or_slide=f"Slide {slide_idx}", source_type="ppt"))
 
         return records
 
-    def _extract_pptx_via_xml(
-        self,
-        stream: bytes,
-        doc_id: str,
-        display_name: str,
-    ) -> list[dict[str, Any]]:
+    def _extract_pptx_via_xml(self, stream: bytes, doc_id: str, display_name: str) -> list[dict[str, Any]]:
         """Stdlib XML fallback for `.pptx` when `python-pptx` is not installed."""
         ns_a = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
         ns_p = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
@@ -887,10 +741,7 @@ class PDFExtractor:
                 if title_el is not None and title_el.text:
                     title_candidate = title_el.text.strip()
 
-            slide_files = sorted(
-                (n for n in names if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)),
-                key=lambda p: int(re.search(r"(\d+)\.xml$", p).group(1)),
-            )
+            slide_files = sorted((n for n in names if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)), key=lambda p: int(re.search(r"(\d+)\.xml$", p).group(1)))
 
             doc_title = self._resolve_doc_title(title_candidate, display_name)
             records: list[dict[str, Any]] = []
@@ -950,30 +801,11 @@ class PDFExtractor:
                 if not content:
                     content = slide_title
 
-                records.append(
-                    self._build_record(
-                        title=heading,
-                        content=content,
-                        doc_id=doc_id,
-                        file_name=display_name,
-                        doc_title=doc_title,
-                        chapter=hierarchy["chapter"],
-                        section=hierarchy["section"],
-                        subsection=hierarchy["subsection"],
-                        heading=heading,
-                        page_or_slide=f"Slide {slide_idx}",
-                        source_type="ppt",
-                    )
-                )
+                records.append(self._build_record(title=heading, content=content, doc_id=doc_id, file_name=display_name, doc_title=doc_title, chapter=hierarchy["chapter"], section=hierarchy["section"], subsection=hierarchy["subsection"], heading=heading, page_or_slide=f"Slide {slide_idx}", source_type="ppt"))
 
             return records
 
-    def _extract_ppt(
-        self,
-        file_path: str | io.BytesIO,
-        doc_id: str = "doc_001",
-        file_name: str | None = None,
-    ) -> list[dict[str, Any]]:
+    def _extract_ppt(self, file_path: str | io.BytesIO, doc_id: str = "doc_001", file_name: str | None = None) -> list[dict[str, Any]]:
         """Extract slide- and section-structured records from `.pptx` or `.ppt` presentations."""
         stream = self._read_stream_bytes(file_path)
         display_name = os.path.basename(
@@ -995,12 +827,7 @@ class PDFExtractor:
         logger.warning("python-pptx is not installed; using built-in XML parser for .pptx.")
         return self._extract_pptx_via_xml(stream, doc_id=doc_id, display_name=display_name)
 
-    def store_to_chroma(
-        self,
-        persist_directory: str = CONSTANT.CHROMA_DIRS,
-        tenant: str = CONSTANT.CHROMA_TENANT,
-        database: str = CONSTANT.CHROMA_DB,
-    ):
+    def store_to_chroma(self, persist_directory: str = CONSTANT.CHROMA_DIRS, tenant: str = CONSTANT.CHROMA_TENANT, database: str = CONSTANT.CHROMA_DB):
         """Process extracted TOC records and store chunked embeddings into ChromaDB."""
         extracted_records = self.extract_all()
         if not extracted_records:
@@ -1023,11 +850,7 @@ class PDFExtractor:
             if self.directory_path.startswith("s3://"):
                 if doc_id not in presigned_url_cache:
                     try:
-                        presigned_url_cache[doc_id] = S3_DATA.s3_client.generate_presigned_url(
-                            "get_object",
-                            Params={"Bucket": S3_DATA.BUCKET_NAME, "Key": s3_key},
-                            ExpiresIn=604800,
-                        )
+                        presigned_url_cache[doc_id] = S3_DATA.s3_client.generate_presigned_url("get_object", Params={"Bucket": S3_DATA.BUCKET_NAME, "Key": s3_key}, ExpiresIn=604800)
                     except Exception as e:
                         logger.error(f"Failed to generate pre-signed URL for {file_name}: {e}")
                         presigned_url_cache[doc_id] = ""
@@ -1059,10 +882,7 @@ class PDFExtractor:
             logger.warning("No non-empty documents prepared for chunking.")
             return None
 
-        text_splitter = RecursiveCharacterTextSplitter(
-            chunk_size=2500,
-            chunk_overlap=250,
-        )
+        text_splitter = RecursiveCharacterTextSplitter(chunk_size=2500, chunk_overlap=250)
         chunks = text_splitter.split_documents(documents)
         logger.info(f"Created {len(chunks)} text chunks.")
 
@@ -1071,16 +891,9 @@ class PDFExtractor:
             return None
 
         if os.getenv("CHROMA_API_KEY"):
-            client = chromadb.CloudClient(
-                api_key=os.getenv("CHROMA_API_KEY"),
-                tenant=os.getenv("TENANT"),
-                database=os.getenv("DATABASE"),
-            )
+            client = chromadb.CloudClient(api_key=os.getenv("CHROMA_API_KEY"), tenant=os.getenv("TENANT"), database=os.getenv("DATABASE"))
         else:
-            client = chromadb.PersistentClient(
-                path=persist_directory,
-                settings=chromadb.Settings(tenant=tenant, database=database),
-            )
+            client = chromadb.PersistentClient(path=persist_directory, settings=chromadb.Settings(tenant=tenant, database=database))
 
         collection_name = CONSTANT.CHROMA_COLLECTIONS
         try:
@@ -1101,12 +914,7 @@ class PDFExtractor:
 
         logger.info("Generating embeddings for chunks...")
         embedding_vectors = embeddings.embed_documents(texts)
-        collection.add(
-            ids=ids,
-            documents=texts,
-            metadatas=metadatas,
-            embeddings=embedding_vectors,
-        )
+        collection.add(ids=ids, documents=texts, metadatas=metadatas, embeddings=embedding_vectors)
         logger.info(f"ids: {len(ids)} | documents: {len(texts)} | metadatas: {len(metadatas)}")
         logger.info(
             f"Successfully embedded and stored {len(chunks)} chunks into ChromaDB collection '{collection_name}'!"
