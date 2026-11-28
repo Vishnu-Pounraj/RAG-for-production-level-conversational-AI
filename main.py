@@ -15,7 +15,7 @@ from app.scripts import web_scrape as WEB_SCRAPE
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
-app = FastAPI()
+app = FastAPI(title="LMS RAG for the GATEWAY SOFTWARE SOLUTIONS")
 
 logger = logging.getLogger(__name__)
 
