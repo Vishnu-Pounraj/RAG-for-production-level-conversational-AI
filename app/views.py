@@ -44,7 +44,7 @@ def get_groq_client() -> AsyncGroq:
 
 def _parse_model_config(raw_config: object) -> tuple[float, int, float]:
     """Extract (temperature, max_tokens, top_p) from YAML model_config."""
-    default_temp, default_max_tokens, default_top_p = 0.3, 1500, 0.5
+    default_temp, default_max_tokens, default_top_p = 0.3, 4500, 0.5
     if not isinstance(raw_config, (list, tuple)) or len(raw_config) < 3:
         return default_temp, default_max_tokens, default_top_p
     try:
@@ -58,7 +58,8 @@ def _extract_used_sources(text: str, source_map: dict[str, dict]) -> list[dict]:
     used_sources: list[dict] = []
     seen_urls: set[str] = set()
 
-    for tag in dict.fromkeys(re.findall(r"\[Source-\d+\]", text)):
+    for num in dict.fromkeys(re.findall(r"\bSource-(\d+)\b", text)):
+        tag = f"[Source-{num}]"
         meta = source_map.get(tag)
         if not meta:
             continue
@@ -76,6 +77,20 @@ def _extract_used_sources(text: str, source_map: dict[str, dict]) -> list[dict]:
             used_sources.append(meta)
 
     return used_sources
+
+
+def _clean_answer_text(text: str) -> str:
+    """Remove source citation tags, trailing Sources lines, bracketed URLs, and --:[...] headings from answer text."""
+    cleaned = re.sub(
+        r"(?im)^\s*(?:used\s+)?sources?\s*:\s*(?:(?:\[[^\]]*\bSource-\d+\b[^\]]*\]|\bSource-\d+\b|https?://\S+|none)[,\s|;]*)+$",
+        "",
+        text,
+    )
+    cleaned = re.sub(r"[ \t]*\[[^\]]*\bSource-\d+\b[^\]]*\](?=[.,;:!?]?(?:\s|$))", "", cleaned)
+    cleaned = re.sub(r"(?m)^\s*\[https?://[^\]]+\]\s*$", "", cleaned)
+    cleaned = re.sub(r"(?m)^\s*--:\[[^\]]*\]\s*$", "", cleaned)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    return cleaned.strip()
 
 
 async def generate_rag_response(
@@ -129,7 +144,7 @@ async def generate_rag_response(
                     "heading": heading,
                 }
 
-            meta_line = " | ".join(part for part in (title, chapter, heading, source_url) if part)
+            meta_line = " | ".join(part for part in (title, chapter, heading) if part)
             context.append(f"{tag} ({meta_line})\n{text_content}" if meta_line else f"{tag}\n{text_content}")
 
         if not context:
@@ -171,16 +186,17 @@ async def generate_rag_response(
         )
 
         if not chat_completion.choices:
-            raise ValueError("LLM returned an empty response")
+            raise ValueError("Empty response")
 
         full_generated_text = (chat_completion.choices[0].message.content or "").strip()
 
         if not full_generated_text:
-            raise ValueError("LLM generated an empty response")
+            raise ValueError("Empty response")
 
         used_sources = _extract_used_sources(full_generated_text, source_map)
+        clean_answer = _clean_answer_text(full_generated_text) or full_generated_text
 
-        return {"answer": full_generated_text, "sources": used_sources}
+        return {"answer": clean_answer, "sources": used_sources}
 
     except Exception as e:
         logger.exception(f"Error in generate_rag_response: {str(e)}")

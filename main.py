@@ -13,7 +13,7 @@ from app.views import generate_rag_response
 from app.scripts import web_scrape as WEB_SCRAPE
 from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI()
+app = FastAPI(title="LMS RAG for Students")
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +24,13 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.get("/")
+async def home():
+    return {
+        "message": "Welcome to LMS RAG for Students API",
+        "status": "Running"
+    }
 
 @app.post("/upload-file")
 async def upload_file(file: UploadFile = File(...)):

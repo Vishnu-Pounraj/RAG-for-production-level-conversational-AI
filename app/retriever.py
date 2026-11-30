@@ -31,7 +31,9 @@ class HybridRetrieval:
         logger.info("Connecting to ChromaDB...")
         self.collection_name = collection_name
         if os.getenv("CHROMA_API_KEY"):
-            self.client = chromadb.CloudClient(api_key=os.getenv("CHROMA_API_KEY"), tenant=os.getenv("TENANT"), database=os.getenv("DATABASE"))
+            self.client = chromadb.PersistentClient(path=CONSTANT.CHROMA_DIRS)
+            self.collection = self.client.get_or_create_collection(name=self.collection_name)
+            # self.client = chromadb.CloudClient(api_key=os.getenv("CHROMA_API_KEY"), tenant=os.getenv("TENANT"), database=os.getenv("DATABASE"))
         else:
             self.client = chromadb.PersistentClient(path=CONSTANT.CHROMA_DIRS)
         self.collection = self.client.get_or_create_collection(name=self.collection_name)
@@ -130,7 +132,7 @@ class HybridRetrieval:
         self.collection.add(documents=documents, embeddings=doc_embeddings, ids=ids, metadatas=metadatas)
         self._bm25_search_index()
 
-    def search_dense(self, query: str, top_k: int = 3, filters: dict = None) -> list[dict]:
+    def search_dense(self, query: str, top_k: int = 6, filters: dict = None) -> list[dict]:
         """Runs semantic vector search."""
         total_count = self.collection.count()
         if total_count <= 0 or top_k <= 0:
@@ -156,7 +158,7 @@ class HybridRetrieval:
                 })
         return dense_result
 
-    def search_sparse(self, query: str, top_k: int = 3, filters: dict = None) -> list[dict]:
+    def search_sparse(self, query: str, top_k: int = 2, filters: dict = None) -> list[dict]:
         """Runs metadata-aware lexical keyword search via BM25."""
         if not self.bm25_index or top_k <= 0:
             return []
@@ -240,12 +242,12 @@ class HybridRetrieval:
         meta = hit.get("source") if isinstance(hit.get("source"), dict) else {}
         return {"title": meta.get("title") or meta.get("document_title") or "", "chapter": meta.get("chapter") or "", "heading": meta.get("heading") or meta.get("section") or "", "content": (hit.get("text") or "").strip(), "source_url": meta.get("source_url") or ""}
 
-    def hybrid_search(self, query: str, top_k: int = 6, filters: dict = None, score_threshold: float = None) -> list[dict]:
+    def hybrid_search(self, query: str, top_k: int = 10, filters: dict = None, score_threshold: float = None) -> list[dict]:
         """Runs dense + BM25 search, fuses via RRF, reranks with CrossEncoder, and returns formatted LMS fields."""
         if not query or not query.strip() or top_k <= 0:
             return []
 
-        candidate_k = max(top_k * 3, 12)
+        candidate_k = max(top_k * 6, 12)
         dense_results = self.search_dense(query, top_k=candidate_k, filters=filters)
         sparse_results = self.search_sparse(query, top_k=candidate_k, filters=filters)
 
@@ -259,7 +261,7 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
     retriever = HybridRetrieval()
     query = "what is switching?"
-    results = retriever.hybrid_search(query, top_k=6)
+    results = retriever.hybrid_search(query, top_k=13)
     if not results:
         print(f"No results found in collection '{retriever.collection_name}' (count={retriever.collection.count()}).")
     else:

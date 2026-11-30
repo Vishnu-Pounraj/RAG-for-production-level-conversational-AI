@@ -891,9 +891,9 @@ class PDFExtractor:
             return None
 
         if os.getenv("CHROMA_API_KEY"):
-            client = chromadb.CloudClient(api_key=os.getenv("CHROMA_API_KEY"), tenant=os.getenv("TENANT"), database=os.getenv("DATABASE"))
-        else:
             client = chromadb.PersistentClient(path=persist_directory, settings=chromadb.Settings(tenant=tenant, database=database))
+        else:
+            client = chromadb.CloudClient(api_key=os.getenv("CHROMA_API_KEY"), tenant=os.getenv("TENANT"), database=os.getenv("DATABASE"))
 
         collection_name = CONSTANT.CHROMA_COLLECTIONS
         try:
