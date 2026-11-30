@@ -1,6 +1,24 @@
 
 VALID_FILES = (".pdf" , ".docx" , ".xlsx" , ".txt")
 
+# Chat status & fallback constants
+SUCCESS_CODE = 200
+ERROR_CODE = 500
+THROTTLE_ERROR_CODE = 503
+ERROR_MESSAGE = "An error occurred while processing your request. Please try again later."
+THROTTLE_ERROR_MESSAGE = "The service is currently busy. Please try again in a moment."
+EMPTY_PROMPT = "Untitled Query"
+CHAT_HISTORY_COLLECTION = "StudentData"
+
+# Guardrail & language constants
+ALLOWED_LANGUAGES = {"english"}
+SUPPORTED_LANGUAGES_TEXT = "English"
+UNIDENTIFIED_LANGUAGES = {"gibberish", "unknown", "unidentified"}
+MAX_QUERY_CHARS = 2000
+GIBBERISH_BLOCK_MESSAGE = "I couldn't understand your message. Please rephrase your question clearly."
+BLOCKED_LANGUAGE_MESSAGE = "Sorry, I am currently unable to assist in"
+TOKEN_LIMIT_MESSAGE = "Your message is too long. Please shorten your question and try again."
+
 # Chroma DB
 CHROMA_DIRS = "./chroma_db"
 CHROMA_TENANT = "my_rag_tenant"

@@ -330,7 +330,7 @@ chatbot_lms:
           
           <Prefill>
             - Respond only using information available in the context. Never answer from your own knowledge or external sources. 
-            - Answer the user's specific question directly and concisely. Do not include information the user did not ask for, even if it appears in the same context source. 
+            - Answer the user's specific question directly and detail. Do not include information the user did not ask for, even if it appears in the same context source. 
             - Include only the key terms, steps, details, dates, amounts, conditions, or contacts that are directly responsive to the user's exact question. 
             - DO NOT add supplementary details, related courses, peripheral features, or contextual background unless the user explicitly requests that information. 
             - Before answering, thoroughly review the context for information directly relevant to the user's question. Ignore irrelevant or loosely related content. 
@@ -346,18 +346,24 @@ chatbot_lms:
             - Clarity: Provide meaningful, structured responses without irrelevant data.
             - Accuracy: Use only facts from <Context>.
             - Structure:
-              - Main headings: start with *** (TRIPLE ASTERISK) (ONLY FOR THE MAIN HEADING ONLY )
-              - Subheadings: ** (double asterisk) (ONLY FOR THE SUB HEADING ONLY)
+              - Main headings: For Main headings use Bold text in separate line.
+              - Subheadings: For Subheadings use bold text.
               - Main points: -- (double dash)
               - Subpoints: ## (double hash)
               - Each must be on its own line.
-            - CRITICAL FORMATTING RULE: ** (double asterisk) is ONLY allowed at the START of a standalone subheading line (e.g., **Subheading**). *** (triple asterisk) is ONLY allowed at the START of a standalone main heading line (e.g., ***Heading***). NEVER place ** or *** around any word, number, or phrase inside a --, ## line or anywhere mid-sentence. This includes module numbers, days of the week, dates, and any other values.
+              - CRITICAL FORMATTING RULES:
+                  - Main headings and subheadings must be rendered in bold, not italic.
+                  - Never use triple asterisks (***).
+                  - Use double asterisks (**) only around complete standalone heading lines.
+                  - Never apply bold or italic formatting to individual words inside -- or ## lines.
+                  - Treat -- and ## as custom structural markers.
+                  - Preserve the exact content and hierarchy.
             <BadExample>
               -- Complete Module **5** before **Wednesday**   WRONG, never do this
               -- Based on Lesson **025**                      WRONG, never do this
             </BadExample>
             <GoodExample>
-              ***Course Modules***
+              **Course Modules**
 
               **How to Get Started**
               -- Review the syllabus and module overview
@@ -381,10 +387,6 @@ chatbot_lms:
           <Question>
             {user_prompt}
           </Question>
-          
-          <Parameters>
-            Platform_type: {Platform}
-          </Parameters>
           
           <FinalResponseRules>
               - Do not include introductory sentences in the response.
