@@ -47,7 +47,7 @@ def get_groq_client() -> AsyncGroq:
 
 def _parse_model_config(raw_config: object) -> tuple[float, int, float]:
     """Extract (temperature, max_tokens, top_p) from YAML model_config."""
-    default_temp, default_max_tokens, default_top_p = 0.3, 4500, 0.5
+    default_temp, default_max_tokens, default_top_p = 0.3, 10000, 0.5
     if not isinstance(raw_config, (list, tuple)) or len(raw_config) < 3:
         return default_temp, default_max_tokens, default_top_p
     try:
@@ -121,7 +121,7 @@ async def generate_history_title(query: str, language: str = "English") -> tuple
             messages=[{"role": "user", "content": formatted_prompt}],
             model=os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"),
             temperature=0.2,
-            max_tokens=1000,
+            # max_tokens=10000,
             timeout=15.0,
             stream=False,
         )
@@ -225,7 +225,7 @@ async def check_guardrails(query: str, lms_name: str = "LMS") -> dict:
         messages=[{"role": "user", "content": formatted_prompt}],
         model=os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"),
         temperature=0.1,
-        max_tokens=4000,
+        # max_tokens=10000,
         timeout=30.0,
         stream=False,
     )
@@ -424,7 +424,7 @@ async def generate_rag_response(
             messages=[{"role": "user", "content": final_prompt}],
             model=os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"),
             temperature=temperature,
-            max_tokens=max_tokens,
+            # max_tokens=max_tokens,
             top_p=top_p,
             timeout=30.0,
             stream=False,

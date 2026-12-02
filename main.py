@@ -125,10 +125,9 @@ async def extract_file():
 @app.post("/chat", response_model=ChatResponse, status_code=status.HTTP_200_OK)
 async def chat_endpoint(request: ChatRequest):
     """Receive user query, run RAG pipeline, log conversation turn, and return structured response."""
-    logger.info("Chat API START: %s", datetime.now(timezone.utc).isoformat())
 
     payload = request.model_dump()
-    cleaned_query = " ".join(request.query.split())
+    user_query = " ".join(request.query.split())
     response_id = str(uuid.uuid4())
     session_id = request.session_id or str(uuid.uuid4())
     request_id = request.request_id or str(uuid.uuid4())
@@ -146,7 +145,7 @@ async def chat_endpoint(request: ChatRequest):
 
     try:
         rag_result = await generate_rag_response(
-            query=cleaned_query,
+            query=user_query,
             language=request.language,
             lms_name=request.lms_name,
         )
@@ -157,7 +156,7 @@ async def chat_endpoint(request: ChatRequest):
         resolved_language = rag_result.get("language") or request.language
         guardrail_triggered = bool(rag_result.get("guardrail_triggered"))
     except Exception as e:
-        logger.exception("Failed to generate chat response for query '%s': %s", cleaned_query, e)
+        logger.exception("Failed to generate chat response for query '%s': %s", user_query, e)
         err_text = str(e)
         if any(tok in err_text for tok in ("ThrottlingException", "ServiceUnavailableException", "Too many connections", "rate_limit", "429", "Timeout")):
             status_code = CONSTANT.THROTTLE_ERROR_CODE
@@ -171,7 +170,7 @@ async def chat_endpoint(request: ChatRequest):
     new_session = True if not request.session_id else await asyncio.to_thread(is_new_session, collection, session_id)
     if new_session and status_code == CONSTANT.SUCCESS_CODE and not guardrail_triggered:
         history_title, title_in_tokens, title_out_tokens = await generate_history_title(
-            cleaned_query or CONSTANT.EMPTY_PROMPT,
+            user_query or CONSTANT.EMPTY_PROMPT,
             resolved_language,
         )
 
