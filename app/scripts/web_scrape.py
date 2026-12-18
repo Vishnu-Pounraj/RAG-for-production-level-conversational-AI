@@ -1,45 +1,32 @@
-import time
-from urllib.parse import urljoin, urlparse
-from selenium import webdriver
-from selenium.webdriver.chrome.options import Options
-from bs4 import BeautifulSoup
-import chromadb
 import logging
 import os
+import re
+import time
 import uuid
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from app import constant as CONSTANT
-from langchain_huggingface import HuggingFaceEmbeddings
+from urllib.parse import urljoin, urlparse
+
+from bs4 import BeautifulSoup
 from dotenv import load_dotenv
+from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from selenium import webdriver
+from selenium.webdriver.chrome.options import Options
+
+from app import constant as CONSTANT
+from app import get_chroma_client
 
 load_dotenv()
 
-
 logger = logging.getLogger(__name__)
 
-# if not cloud chroma used 
-
-admin_client = chromadb.AdminClient()
-try:
-    admin_client.get_tenant(name=CONSTANT.CHROMA_TENANT)
-except Exception:
-    admin_client.create_tenant(name=CONSTANT.CHROMA_TENANT)
-
-try:
-    admin_client.get_database(
-        name=CONSTANT.CHROMA_DB,
-        tenant=CONSTANT.CHROMA_TENANT
-    )
-except Exception:
-    admin_client.create_database(
-        name=CONSTANT.CHROMA_DB,
-        tenant=CONSTANT.CHROMA_TENANT
-    )
 
 class WebScrapping:
-    def __init__(self, source_url: str, delay: float = 2.0):
+    def __init__(self, source_url: str, delay: float = 1.5, course_name: str | None = None, max_pages: int = 25):
         self.source_url = source_url
         self.delay = delay
+        self.max_pages = max(1, int(max_pages))
+        self.course_name = (course_name or "").strip() or urlparse(source_url).netloc
+        self.course_slug = re.sub(r"[^a-z0-9]+", "_", self.course_name.lower()).strip("_") or "web_course"
 
         parsed_source_url = urlparse(source_url)
         self.base_domain = parsed_source_url.netloc
@@ -60,7 +47,7 @@ class WebScrapping:
         driver = webdriver.Edge(options=self.options)
 
         try:
-            while queue:
+            while queue and len(discovered_set) < self.max_pages:
                 current_url = queue.pop(0)
                 if current_url in visited_urls:
                     continue
@@ -164,22 +151,30 @@ class WebScrapping:
                 all_ids.append(chunk_id)
                 all_metadatas.append({
                     "title": title,
+                    "document_title": self.course_name,
+                    "course_name": self.course_name,
+                    "course_slug": self.course_slug,
+                    "chapter": title,
+                    "heading": title,
+                    "source_type": "web",
                     "source_url": source,
                     "chunk_index": i
                 })
 
         if all_chunks:
             logger.info(f"Generating embeddings and storing {len(all_chunks)} chunks into ChromaDB...")
-            
+
             chunk_embeddings = embeddings.embed_documents(all_chunks)
-            
-            client = chromadb.PersistentClient(
-                path=persist_directory,
-                settings=chromadb.Settings(tenant=tenant, database=database)
-            )
-            # client = chromadb.CloudClient(api_key=os.getenv("CHROMA_API_KEY"),tenant=os.getenv("TENANT"),database=os.getenv("DATABASE"))
+
+            client = get_chroma_client(persist_directory=persist_directory)
             collection_name = CONSTANT.CHROMA_COLLECTIONS
             collection = client.get_or_create_collection(name=collection_name)
+
+            for src_url in sorted({m.get("source_url", "") for m in all_metadatas if m.get("source_url")}):
+                try:
+                    collection.delete(where={"source_url": src_url})
+                except Exception:
+                    pass
 
             collection.add(
                 ids=all_ids,

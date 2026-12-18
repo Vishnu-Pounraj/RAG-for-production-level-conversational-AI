@@ -36,6 +36,12 @@ except ImportError:
 
 from app import constant as CONSTANT
 from app import data_access as S3_DATA
+from app import get_chroma_client
+
+try:
+    import openpyxl
+except ImportError:
+    openpyxl = None
 
 load_dotenv()
 
@@ -45,7 +51,7 @@ if os.path.exists(_DEFAULT_TESSERACT_PATH):
 
 logger = logging.getLogger(__name__)
 
-_SUPPORTED_EXTENSIONS = (".pdf", ".docx", ".ppt", ".pptx")
+_SUPPORTED_EXTENSIONS = (".pdf", ".docx", ".ppt", ".pptx", ".xlsx", ".txt")
 _GENERIC_DOC_TITLES = {
     "untitled",
     "document",
@@ -57,13 +63,15 @@ _GENERIC_DOC_TITLES = {
 
 
 class PDFExtractor:
-    """Extracts TOC-structured content from PDF, DOCX, and PPT/PPTX files for LMS RAG."""
+    """Extracts TOC-structured content from PDF, DOCX, PPT/PPTX, XLSX, and TXT files for LMS RAG."""
 
-    def __init__(self, directory_path: str):
+    def __init__(self, directory_path: str, course_name: str | None = None):
         """Initialize with an S3 URI (`s3://bucket/prefix/`) or local folder/file path."""
         self.directory_path = directory_path
+        self.course_name = (course_name or "").strip() or None
         self._s3_keys: dict[str, str] = {}
         self._tesseract_available: bool | None = None
+        self.last_course_summaries: list[dict[str, Any]] = []
 
     def extract_all(self) -> list[dict[str, Any]]:
         """Extract structured TOC-based records from all supported files in `directory_path`."""
@@ -159,8 +167,100 @@ class PDFExtractor:
             return self._extract_docx(file_source, doc_id=doc_id, file_name=file_name)
         if lower_name.endswith((".ppt", ".pptx")):
             return self._extract_ppt(file_source, doc_id=doc_id, file_name=file_name)
+        if lower_name.endswith(".xlsx"):
+            return self._extract_xlsx(file_source, doc_id=doc_id, file_name=file_name)
+        if lower_name.endswith(".txt"):
+            return self._extract_txt(file_source, doc_id=doc_id, file_name=file_name)
         logger.warning(f"Unsupported file format: {file_name}")
         return []
+
+    def _extract_txt(self, file_path: str | io.BytesIO, doc_id: str = "doc_001", file_name: str | None = None) -> list[dict[str, Any]]:
+        """Extract heading/paragraph records from a plain `.txt` file."""
+        stream = self._read_stream_bytes(file_path)
+        display_name = os.path.basename(file_name or (file_path if isinstance(file_path, str) else "notes.txt"))
+        text = stream.decode("utf-8", errors="ignore").strip()
+        if not text:
+            return []
+        doc_title = self._resolve_doc_title(None, display_name)
+        records: list[dict[str, Any]] = []
+        current_heading = doc_title
+        buffer: list[str] = []
+        for raw_line in text.splitlines():
+            line = raw_line.strip()
+            if not line:
+                continue
+            level = self._infer_heading_level(line)
+            if level is not None:
+                if buffer:
+                    records.append(self._build_record(
+                        title=current_heading,
+                        content="\n".join(buffer),
+                        doc_id=doc_id,
+                        file_name=display_name,
+                        doc_title=doc_title,
+                        chapter=current_heading,
+                        heading=current_heading,
+                        source_type="txt",
+                    ))
+                    buffer = []
+                current_heading = line
+            else:
+                buffer.append(line)
+        if buffer or not records:
+            records.append(self._build_record(
+                title=current_heading,
+                content="\n".join(buffer) or text,
+                doc_id=doc_id,
+                file_name=display_name,
+                doc_title=doc_title,
+                chapter=current_heading,
+                heading=current_heading,
+                source_type="txt",
+            ))
+        return records
+
+    def _extract_xlsx(self, file_path: str | io.BytesIO, doc_id: str = "doc_001", file_name: str | None = None) -> list[dict[str, Any]]:
+        """Extract sheet-by-sheet tabular records from `.xlsx` workbooks."""
+        if openpyxl is None:
+            logger.warning("openpyxl is not installed; skipping .xlsx extraction.")
+            return []
+        stream = self._read_stream_bytes(file_path)
+        display_name = os.path.basename(file_name or (file_path if isinstance(file_path, str) else "workbook.xlsx"))
+        doc_title = self._resolve_doc_title(None, display_name)
+        wb = openpyxl.load_workbook(io.BytesIO(stream), data_only=True, read_only=True)
+        records: list[dict[str, Any]] = []
+        try:
+            for sheet_name in wb.sheetnames:
+                ws = wb[sheet_name]
+                rows_text: list[str] = []
+                headers: list[str] | None = None
+                for row_idx, row in enumerate(ws.iter_rows(values_only=True)):
+                    cells = [str(c).strip() if c is not None else "" for c in row]
+                    if not any(cells):
+                        continue
+                    if headers is None and row_idx == 0:
+                        headers = cells
+                        rows_text.append(" | ".join(c for c in cells if c))
+                    elif headers:
+                        pairs = [f"{h}: {v}" for h, v in zip(headers, cells) if h and v]
+                        rows_text.append("; ".join(pairs) if pairs else " | ".join(c for c in cells if c))
+                    else:
+                        rows_text.append(" | ".join(c for c in cells if c))
+                if rows_text:
+                    records.append(self._build_record(
+                        title=sheet_name,
+                        content="\n".join(rows_text),
+                        doc_id=doc_id,
+                        file_name=display_name,
+                        doc_title=doc_title,
+                        chapter=sheet_name,
+                        heading=sheet_name,
+                        page_or_slide=f"Sheet: {sheet_name}",
+                        source_type="xlsx",
+                    ))
+        finally:
+            wb.close()
+        return records
 
     def _build_record(self, title: str, content: str, doc_id: str, file_name: str, doc_title: str, heading: str, source_type: str, chapter: str = "", section: str = "", subsection: str = "", page_or_slide: str | int | None = None) -> dict[str, Any]:
         """Build a standardized RAG record with hierarchical TOC metadata."""
@@ -836,6 +936,8 @@ class PDFExtractor:
 
         presigned_url_cache: dict[str, str] = {}
         documents: list[Document] = []
+        course_catalog_map: dict[str, dict[str, Any]] = {}
+        base_s3_prefix = S3_DATA.S3_DIRECTORY.strip("/")
 
         for record in extracted_records:
             text_content = (record.get("content") or "").strip()
@@ -846,6 +948,19 @@ class PDFExtractor:
             doc_id = str(meta.get("document_id", ""))
             file_name = str(meta.get("file_name", ""))
             s3_key = self._s3_keys.get(doc_id, f"{S3_DATA.S3_DIRECTORY}{file_name}")
+
+            # Infer course_slug from S3 subfolder (e.g. training_data/<course_slug>/<file>) or fallback to doc_title
+            rel_key = s3_key[len(base_s3_prefix):].lstrip("/") if base_s3_prefix and s3_key.startswith(base_s3_prefix) else s3_key
+            key_parts = [p for p in rel_key.split("/") if p]
+            if self.course_name:
+                resolved_course_name = self.course_name
+                resolved_course_slug = re.sub(r"[^a-z0-9]+", "_", resolved_course_name.lower()).strip("_") or "general_course"
+            elif len(key_parts) >= 2:
+                resolved_course_slug = re.sub(r"[^a-z0-9]+", "_", key_parts[0].lower()).strip("_") or "general_course"
+                resolved_course_name = key_parts[0].replace("_", " ").replace("-", " ").strip().title()
+            else:
+                resolved_course_name = str(meta.get("document_title") or self._clean_title_from_filename(file_name)).strip()
+                resolved_course_slug = re.sub(r"[^a-z0-9]+", "_", resolved_course_name.lower()).strip("_") or "general_course"
 
             if self.directory_path.startswith("s3://"):
                 if doc_id not in presigned_url_cache:
@@ -863,6 +978,8 @@ class PDFExtractor:
                 "document_id": doc_id,
                 "file_name": file_name,
                 "document_title": str(meta.get("document_title", "")),
+                "course_name": resolved_course_name,
+                "course_slug": resolved_course_slug,
                 "chapter": str(meta.get("chapter", "")),
                 "section": str(meta.get("section", "")),
                 "subsection": str(meta.get("subsection", "")),
@@ -876,7 +993,20 @@ class PDFExtractor:
             if "page_or_slide" in meta and meta["page_or_slide"] is not None:
                 chroma_meta["page_or_slide"] = str(meta["page_or_slide"])
 
+            entry = course_catalog_map.setdefault(
+                resolved_course_slug,
+                {"course_slug": resolved_course_slug, "course_name": resolved_course_name, "chapters": [], "documents": []},
+            )
+            doc_t = chroma_meta["document_title"]
+            if doc_t and doc_t not in entry["documents"]:
+                entry["documents"].append(doc_t)
+            chap = chroma_meta["chapter"] or chroma_meta["heading"]
+            if chap and chap not in entry["chapters"]:
+                entry["chapters"].append(chap)
+
             documents.append(Document(page_content=text_content, metadata=chroma_meta))
+
+        self.last_course_summaries = list(course_catalog_map.values())
 
         if not documents:
             logger.warning("No non-empty documents prepared for chunking.")
@@ -890,20 +1020,19 @@ class PDFExtractor:
             logger.warning("No text chunks produced after splitting.")
             return None
 
-        if os.getenv("CHROMA_API_KEY"):
-            client = chromadb.PersistentClient(path=persist_directory, settings=chromadb.Settings(tenant=tenant, database=database))
-        else:
-            client = chromadb.CloudClient(api_key=os.getenv("CHROMA_API_KEY"), tenant=os.getenv("TENANT"), database=os.getenv("DATABASE"))
-
+        client = get_chroma_client(persist_directory=persist_directory)
         collection_name = CONSTANT.CHROMA_COLLECTIONS
-        try:
-            client.delete_collection(name=collection_name)
-        except Exception:
-            pass
-
         collection = client.get_or_create_collection(name=collection_name)
+
+        # Replace only chunks belonging to the re-extracted S3 keys so other courses stay intact
+        for key_val in sorted({c.metadata.get("s3_key", "") for c in chunks if c.metadata.get("s3_key")}):
+            try:
+                collection.delete(where={"s3_key": key_val})
+            except Exception as del_exc:
+                logger.debug(f"Selective delete skipped for '{key_val}': {del_exc}")
+
         logger.info(
-            f"Using Tenant: '{tenant}' | Database: '{database}' | Collection: '{collection_name}' (Count: {collection.count()})"
+            f"Using Collection: '{collection_name}' (Existing Count: {collection.count()})"
         )
 
         embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")

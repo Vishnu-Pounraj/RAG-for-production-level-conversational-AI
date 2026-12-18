@@ -1,5 +1,5 @@
 
-VALID_FILES = (".pdf" , ".docx" , ".xlsx" , ".txt")
+VALID_FILES = (".pdf", ".docx", ".ppt", ".pptx", ".xlsx", ".txt")
 
 # Chat status & fallback constants
 SUCCESS_CODE = 200
@@ -7,8 +7,17 @@ ERROR_CODE = 500
 THROTTLE_ERROR_CODE = 503
 ERROR_MESSAGE = "An error occurred while processing your request. Please try again later."
 THROTTLE_ERROR_MESSAGE = "The service is currently busy. Please try again in a moment."
-EMPTY_PROMPT = "Untitled Query"
+EMPTY_PROMPT = "Ask validated question..."
+MONGO_DB_NAME = "gateway_rag"
 CHAT_HISTORY_COLLECTION = "StudentData"
+AI_CONVERSATIONS_COLLECTION = "ai_conversations"
+ASSESSMENTS_COLLECTION = "assessments"
+USER_PROFILES_COLLECTION = "user_profiles"
+ROADMAPS_COLLECTION = "roadmaps"
+ROADMAP_PROGRESS_COLLECTION = "roadmap_progress"
+COURSE_CATALOG_COLLECTION = "course_catalog"
+LOCAL_STORE_PATH = "./data/learning_store.json"
+ROADMAPS_DIR = "./data/roadmaps"
 
 # Guardrail & language constants
 ALLOWED_LANGUAGES = {"english"}

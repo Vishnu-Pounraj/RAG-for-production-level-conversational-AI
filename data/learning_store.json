@@ -1,0 +1,435 @@
+{
+  "user_profiles": {
+    "student_001": {
+      "user_id": "student_001",
+      "name": "student_001",
+      "selected_course": "R Programming & Data Analysis",
+      "active_roadmap_id": "course_r_programming_v1",
+      "active_course_slug": "r_programming_data_analysis",
+      "skill_level": "beginner",
+      "learning_goal": "",
+      "enrolled_roadmaps": [
+        "course_fastapi_v1",
+        "course_python_ds_v1",
+        "course_r_programming_v1"
+      ],
+      "created_at": "2026-12-14T12:55:54.127504+00:00",
+      "updated_at": "2026-12-18T11:46:18.472271+00:00"
+    }
+  },
+  "roadmaps": {
+    "course_r_programming_v1": {
+      "roadmap_id": "course_r_programming_v1",
+      "course_id": 101,
+      "title": "R Programming & Data Analysis",
+      "course_details": {
+        "overview": "Step-by-step path from R syntax and data structures to Tidyverse data wrangling, ggplot2 visualization, and statistical modeling.",
+        "level": "Beginner to Intermediate",
+        "estimated_hours": 24,
+        "tags": [
+          "R",
+          "Statistics",
+          "Tidyverse",
+          "ggplot2",
+          "Data Science"
+        ]
+      },
+      "source_type": "curated",
+      "nodes": [
+        {
+          "id": "r_node_1",
+          "title": "R Basics & RStudio Setup",
+          "category": "Fundamentals",
+          "level": 1,
+          "description": "Install R and RStudio, run basic expressions, manage variables, and understand R scripts and packages.",
+          "metadata_filter": {
+            "chapter": "R Basics"
+          },
+          "youtube_videos": [
+            {
+              "title": "R Programming Tutorial - Learn the Basics of Statistical Computing",
+              "video_id": "Evzqw_aZ1dM",
+              "url": "https://www.youtube.com/watch?v=Evzqw_aZ1dM",
+              "channel": "freeCodeCamp.org",
+              "duration": "2:10:00"
+            }
+          ],
+          "external_links": [
+            {
+              "title": "CRAN R Project",
+              "url": "https://cran.r-project.org/",
+              "type": "docs"
+            },
+            {
+              "title": "RStudio User Guide",
+              "url": "https://docs.posit.co/ide/user/",
+              "type": "docs"
+            }
+          ],
+          "resources": []
+        },
+        {
+          "id": "r_node_2",
+          "title": "Data Types & Data Frames",
+          "category": "Data Structures",
+          "level": 2,
+          "description": "Work with atomic vectors, factors, lists, matrices, and tabular data frames / tibbles.",
+          "metadata_filter": {
+            "chapter": "Data Structures"
+          },
+          "youtube_videos": [
+            {
+              "title": "R Programming Tutorial (Vectors & Data Frames)",
+              "video_id": "Evzqw_aZ1dM",
+              "url": "https://www.youtube.com/watch?v=Evzqw_aZ1dM",
+              "channel": "freeCodeCamp.org",
+              "duration": "Full Course"
+            }
+          ],
+          "external_links": [
+            {
+              "title": "R for Data Science \u2014 Data Frames",
+              "url": "https://r4ds.hadley.nz/",
+              "type": "book"
+            }
+          ],
+          "resources": []
+        },
+        {
+          "id": "r_node_3",
+          "title": "Data Wrangling with dplyr",
+          "category": "Tidyverse",
+          "level": 3,
+          "description": "Filter rows, select columns, mutate variables, group_by, summarise, and pivot messy tables with dplyr and tidyr.",
+          "metadata_filter": {
+            "chapter": "Data Wrangling"
+          },
+          "youtube_videos": [
+            {
+              "title": "Data Wrangling with dplyr & Tidyverse",
+              "video_id": "Evzqw_aZ1dM",
+              "url": "https://www.youtube.com/results?search_query=dplyr+data+wrangling+in+R+tutorial",
+              "channel": "YouTube Search",
+              "duration": "Playlist"
+            }
+          ],
+          "external_links": [
+            {
+              "title": "dplyr Official Documentation",
+              "url": "https://dplyr.tidyverse.org/",
+              "type": "docs"
+            },
+            {
+              "title": "tidyr Documentation",
+              "url": "https://tidyr.tidyverse.org/",
+              "type": "docs"
+            }
+          ],
+          "resources": []
+        },
+        {
+          "id": "r_node_4",
+          "title": "Data Visualization with ggplot2",
+          "category": "Visualization",
+          "level": 4,
+          "description": "Build layered charts using the Grammar of Graphics: aesthetics, geoms, facets, and publication themes.",
+          "metadata_filter": {
+            "chapter": "Visualization"
+          },
+          "youtube_videos": [
+            {
+              "title": "ggplot2 Grammar of Graphics Tutorial",
+              "video_id": "Evzqw_aZ1dM",
+              "url": "https://www.youtube.com/results?search_query=ggplot2+tutorial+in+R",
+              "channel": "YouTube Search",
+              "duration": "Tutorial"
+            }
+          ],
+          "external_links": [
+            {
+              "title": "ggplot2 Reference",
+              "url": "https://ggplot2.tidyverse.org/",
+              "type": "docs"
+            }
+          ],
+          "resources": []
+        },
+        {
+          "id": "r_node_5",
+          "title": "Statistical Modeling & Reporting",
+          "category": "Analytics",
+          "level": 5,
+          "description": "Run hypothesis tests, linear/logistic regression (lm/glm), and publish reproducible reports with Quarto and R Markdown.",
+          "metadata_filter": {
+            "chapter": "Statistics"
+          },
+          "youtube_videos": [
+            {
+              "title": "Statistical Modeling & Linear Regression in R",
+              "video_id": "Evzqw_aZ1dM",
+              "url": "https://www.youtube.com/results?search_query=linear+regression+statistical+modeling+in+R",
+              "channel": "YouTube Search",
+              "duration": "Tutorial"
+            }
+          ],
+          "external_links": [
+            {
+              "title": "Quarto Documentation",
+              "url": "https://quarto.org/docs/guide/",
+              "type": "docs"
+            }
+          ],
+          "resources": []
+        }
+      ],
+      "edges": [
+        {
+          "from": "r_node_1",
+          "to": "r_node_2",
+          "type": "prerequisite"
+        },
+        {
+          "from": "r_node_2",
+          "to": "r_node_3",
+          "type": "prerequisite"
+        },
+        {
+          "from": "r_node_3",
+          "to": "r_node_4",
+          "type": "prerequisite"
+        },
+        {
+          "from": "r_node_4",
+          "to": "r_node_5",
+          "type": "prerequisite"
+        }
+      ],
+      "created_at": "2026-12-14T12:00:49.174456+00:00",
+      "status": "published",
+      "updated_at": "2026-12-15T13:29:08.242472+00:00"
+    },
+    "course_fastapi_v1": {
+      "roadmap_id": "course_fastapi_v1",
+      "course_id": 102,
+      "title": "FastAPI Backend Development",
+      "course_details": {
+        "overview": "Build production Python REST and streaming APIs with FastAPI, Pydantic validation, async endpoints, and database integration.",
+        "level": "Beginner to Intermediate",
+        "estimated_hours": 18,
+        "tags": [
+          "Python",
+          "FastAPI",
+          "Pydantic",
+          "REST API",
+          "Backend"
+        ]
+      },
+      "source_type": "curated",
+      "nodes": [
+        {
+          "id": "fa_node_1",
+          "title": "FastAPI Setup & Path Operations",
+          "category": "Foundations",
+          "level": 1,
+          "description": "Install FastAPI and Uvicorn, define GET/POST endpoints, path parameters, and automatic OpenAPI docs.",
+          "metadata_filter": {
+            "chapter": "FastAPI"
+          },
+          "youtube_videos": [
+            {
+              "title": "FastAPI Tutorial for Beginners - Full Course",
+              "video_id": "0sOvCWFmrtA",
+              "url": "https://www.youtube.com/watch?v=0sOvCWFmrtA",
+              "channel": "freeCodeCamp.org",
+              "duration": "Full Course"
+            }
+          ],
+          "external_links": [
+            {
+              "title": "FastAPI Official Tutorial",
+              "url": "https://fastapi.tiangolo.com/tutorial/",
+              "type": "docs"
+            }
+          ],
+          "resources": []
+        },
+        {
+          "id": "fa_node_2",
+          "title": "Pydantic Models & Request Validation",
+          "category": "Data Validation",
+          "level": 2,
+          "description": "Define strict request and response schemas with Pydantic BaseModel, Field constraints, and HTTP status codes.",
+          "metadata_filter": {
+            "chapter": "Pydantic"
+          },
+          "youtube_videos": [
+            {
+              "title": "Python API Development - Comprehensive Course",
+              "video_id": "hgaTQJBuiS8",
+              "url": "https://www.youtube.com/watch?v=hgaTQJBuiS8",
+              "channel": "freeCodeCamp.org",
+              "duration": "Full Course"
+            }
+          ],
+          "external_links": [
+            {
+              "title": "Pydantic Docs",
+              "url": "https://docs.pydantic.dev/",
+              "type": "docs"
+            }
+          ],
+          "resources": []
+        },
+        {
+          "id": "fa_node_3",
+          "title": "Async Streaming & RAG Integration",
+          "category": "AI Backends",
+          "level": 3,
+          "description": "Implement async generators, Server-Sent Events (SSE) with StreamingResponse, and LLM/vector-DB backends.",
+          "metadata_filter": {
+            "chapter": "Streaming"
+          },
+          "youtube_videos": [
+            {
+              "title": "FastAPI Streaming & Async APIs",
+              "video_id": "0sOvCWFmrtA",
+              "url": "https://www.youtube.com/results?search_query=FastAPI+StreamingResponse+SSE+tutorial",
+              "channel": "YouTube Search",
+              "duration": "Tutorial"
+            }
+          ],
+          "external_links": [
+            {
+              "title": "FastAPI Async Docs",
+              "url": "https://fastapi.tiangolo.com/async/",
+              "type": "docs"
+            }
+          ],
+          "resources": []
+        }
+      ],
+      "edges": [
+        {
+          "from": "fa_node_1",
+          "to": "fa_node_2",
+          "type": "prerequisite"
+        },
+        {
+          "from": "fa_node_2",
+          "to": "fa_node_3",
+          "type": "prerequisite"
+        }
+      ],
+      "created_at": "2026-12-14T12:00:49.174456+00:00"
+    },
+    "course_python_ds_v1": {
+      "roadmap_id": "course_python_ds_v1",
+      "course_id": 103,
+      "title": "Python for Data Science",
+      "course_details": {
+        "overview": "Learn Python fundamentals, NumPy arrays, Pandas data analysis, and data visualization for machine learning workflows.",
+        "level": "Beginner",
+        "estimated_hours": 20,
+        "tags": [
+          "Python",
+          "NumPy",
+          "Pandas",
+          "Data Science"
+        ]
+      },
+      "source_type": "curated",
+      "nodes": [
+        {
+          "id": "py_node_1",
+          "title": "Python Core Syntax & Functions",
+          "category": "Fundamentals",
+          "level": 1,
+          "description": "Master variables, collections, comprehensions, functions, and virtual environments.",
+          "metadata_filter": {},
+          "youtube_videos": [
+            {
+              "title": "Learn Python for Data Science - Full Course",
+              "video_id": "hN7m5s1hUoc",
+              "url": "https://www.youtube.com/watch?v=hN7m5s1hUoc",
+              "channel": "freeCodeCamp.org",
+              "duration": "Full Course"
+            }
+          ],
+          "external_links": [
+            {
+              "title": "Python Official Docs",
+              "url": "https://docs.python.org/3/",
+              "type": "docs"
+            }
+          ],
+          "resources": []
+        },
+        {
+          "id": "py_node_2",
+          "title": "NumPy & Vectorized Computation",
+          "category": "Numerical Computing",
+          "level": 2,
+          "description": "Use NumPy ndarrays, broadcasting, indexing, and linear algebra operations.",
+          "metadata_filter": {},
+          "youtube_videos": [
+            {
+              "title": "Python for Data Science (NumPy)",
+              "video_id": "hN7m5s1hUoc",
+              "url": "https://www.youtube.com/watch?v=hN7m5s1hUoc",
+              "channel": "freeCodeCamp.org",
+              "duration": "Full Course"
+            }
+          ],
+          "external_links": [
+            {
+              "title": "NumPy Documentation",
+              "url": "https://numpy.org/doc/",
+              "type": "docs"
+            }
+          ],
+          "resources": []
+        },
+        {
+          "id": "py_node_3",
+          "title": "Pandas DataFrames & Cleaning",
+          "category": "Data Wrangling",
+          "level": 3,
+          "description": "Load CSV/Excel datasets, handle missing values, groupby aggregations, and merge tables with Pandas.",
+          "metadata_filter": {},
+          "youtube_videos": [
+            {
+              "title": "Pandas Data Analysis Tutorial",
+              "video_id": "hN7m5s1hUoc",
+              "url": "https://www.youtube.com/results?search_query=pandas+data+analysis+python+tutorial",
+              "channel": "YouTube Search",
+              "duration": "Tutorial"
+            }
+          ],
+          "external_links": [
+            {
+              "title": "Pandas User Guide",
+              "url": "https://pandas.pydata.org/docs/user_guide/index.html",
+              "type": "docs"
+            }
+          ],
+          "resources": []
+        }
+      ],
+      "edges": [
+        {
+          "from": "py_node_1",
+          "to": "py_node_2",
+          "type": "prerequisite"
+        },
+        {
+          "from": "py_node_2",
+          "to": "py_node_3",
+          "type": "prerequisite"
+        }
+      ],
+      "created_at": "2026-12-14T12:00:49.174456+00:00"
+    }
+  },
+  "roadmap_progress": {},
+  "course_catalog": {}
+}

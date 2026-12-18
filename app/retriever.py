@@ -4,10 +4,9 @@ import re
 import chromadb
 import numpy as np
 from dotenv import load_dotenv
-from langchain_huggingface import HuggingFaceEmbeddings
 from rank_bm25 import BM25Okapi
-from sentence_transformers import CrossEncoder
 from . import constant as CONSTANT
+from . import get_chroma_client
 
 load_dotenv()
 
@@ -27,15 +26,10 @@ class HybridRetrieval:
     def __init__(self, collection_name: str = CONSTANT.CHROMA_COLLECTIONS, model_name: str = "all-MiniLM-L6-v2", reranker_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"):
         """Initializes dense embeddings, ChromaDB, BM25 index, and CrossEncoder reranker."""
         logger.info(f"Loading QueryEmbedding: {model_name}...")
-        self.embedding = HuggingFaceEmbeddings(model_name=model_name, encode_kwargs={"normalize_embeddings": True})
+        self.embedding = self._load_embeddings(model_name)
         logger.info("Connecting to ChromaDB...")
         self.collection_name = collection_name
-        if os.getenv("CHROMA_API_KEY"):
-            self.client = chromadb.PersistentClient(path=CONSTANT.CHROMA_DIRS)
-            self.collection = self.client.get_or_create_collection(name=self.collection_name)
-            # self.client = chromadb.CloudClient(api_key=os.getenv("CHROMA_API_KEY"), tenant=os.getenv("TENANT"), database=os.getenv("DATABASE"))
-        else:
-            self.client = chromadb.PersistentClient(path=CONSTANT.CHROMA_DIRS)
+        self.client = get_chroma_client()
         self.collection = self.client.get_or_create_collection(name=self.collection_name)
 
         self.corpus_texts = []
@@ -46,13 +40,27 @@ class HybridRetrieval:
 
         self.reranker = self._load_reranker(reranker_model)
 
-    def _load_reranker(self, reranker_model: str):
+    def _load_embeddings(self, model_name: str):
+        from langchain_huggingface import HuggingFaceEmbeddings
         try:
-            logger.info(f"Loading Reranker: {reranker_model}...")
-            return CrossEncoder(reranker_model)
+            return HuggingFaceEmbeddings(
+                model_name=model_name,
+                model_kwargs={"local_files_only": True},
+                encode_kwargs={"normalize_embeddings": True},
+            )
+        except Exception:
+            logger.info(f"Local embedding cache miss for '{model_name}'; downloading from HuggingFace...")
+            return HuggingFaceEmbeddings(model_name=model_name, encode_kwargs={"normalize_embeddings": True})
+
+    def _load_reranker(self, reranker_model: str):
+        logger.info(f"Loading Reranker: {reranker_model}...")
+        try:
+            from sentence_transformers import CrossEncoder
+            return CrossEncoder(reranker_model, local_files_only=True)
         except Exception:
             try:
-                return CrossEncoder(reranker_model, local_files_only=True)
+                from sentence_transformers import CrossEncoder
+                return CrossEncoder(reranker_model)
             except Exception as exc:
                 logger.warning(f"CrossEncoder unavailable ({exc}); falling back to RRF ranking.")
                 return None
@@ -144,7 +152,11 @@ class HybridRetrieval:
             "n_results": min(top_k, total_count),
         }
         if filters:
-            query_kwargs["where"] = filters
+            # ChromaDB requires $and wrapper when filtering by more than one metadata key
+            if len(filters) > 1 and not any(k.startswith("$") for k in filters):
+                query_kwargs["where"] = {"$and": [{k: v} for k, v in filters.items()]}
+            else:
+                query_kwargs["where"] = filters
 
         results = self.collection.query(**query_kwargs)
 

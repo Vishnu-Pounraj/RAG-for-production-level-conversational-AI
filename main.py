@@ -1,25 +1,39 @@
 import asyncio
 from datetime import datetime, timezone
+import json
 import logging
 import os
+import re
 import uuid
-import chromadb
 from botocore.exceptions import NoCredentialsError
-from fastapi import FastAPI, File, HTTPException, UploadFile, status
+from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import HttpUrl
 from app import constant as CONSTANT
 from app import data_access as S3_FILE
-from app import mongodb_conn
-from app.models import ChatRequest, ChatResponse
+from app import get_chroma_client, mongodb_conn
+from app import roadmap_service as ROADMAP
+from app.models import (
+    BatchRoadmapGenerateRequest,
+    ChatRequest,
+    ChatResponse,
+    LoginRequest,
+    NodeProgressUpdate,
+    OnboardingRequest,
+    RoadmapGenerateRequest,
+    RoadmapStatusUpdate,
+)
 from app.scripts import pdf_scrape as PDF_SCRAPE
 from app.scripts import web_scrape as WEB_SCRAPE
 from app.views import (
     generate_history_title,
     generate_rag_response,
+    get_retriever,
     is_new_session,
     save_chat_history,
+    stream_rag_response,
 )
 
 app = FastAPI(title="LMS RAG for Students")
@@ -34,6 +48,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+FRONTEND_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "frontend")
+if os.path.isdir(FRONTEND_DIR):
+    app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
+
 @app.get("/", status_code=status.HTTP_200_OK)
 async def home():
     return {
@@ -41,8 +59,18 @@ async def home():
         "status": "Running"
     }
 
+@app.get("/ui", include_in_schema=False)
+async def serve_frontend():
+    index_path = os.path.join(FRONTEND_DIR, "index.html")
+    if not os.path.isfile(index_path):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Frontend not found.")
+    return FileResponse(index_path)
+
 @app.post("/upload-file", status_code=status.HTTP_201_CREATED)
-async def upload_file(file: UploadFile = File(...)):
+async def upload_file(
+    file: UploadFile = File(...),
+    course_name: str | None = Form(default=None),
+):
   try:
     if not file or not file.filename:
       raise HTTPException(
@@ -56,14 +84,18 @@ async def upload_file(file: UploadFile = File(...)):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="S3 bucket name is not configured.",
         )
-      s3_file_key = f"{S3_FILE.S3_DIRECTORY}{file.filename}"
+      base_dir = S3_FILE.S3_DIRECTORY.rstrip("/") + "/"
+      course_slug = re.sub(r"[^a-z0-9]+", "_", (course_name or "").lower()).strip("_") if course_name else ""
+      s3_file_key = f"{base_dir}{course_slug}/{file.filename}" if course_slug else f"{base_dir}{file.filename}"
       client = S3_FILE.s3_client
       client.upload_fileobj(file.file, S3_FILE.BUCKET_NAME, s3_file_key)
-      logger.info("File uploaded successfully to S3: %s", S3_FILE.BUCKET_NAME)
+      logger.info("File uploaded successfully to S3: %s (%s)", S3_FILE.BUCKET_NAME, s3_file_key)
       return {
           "status": "success",
           "message": "File uploaded successfully to S3",
           "filename": file.filename,
+          "course_slug": course_slug or None,
+          "s3_key": s3_file_key,
       }
     logger.error("Failed to upload file: Invalid file type -> %s", file.filename)
     raise HTTPException(
@@ -83,18 +115,26 @@ async def upload_file(file: UploadFile = File(...)):
     raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
 @app.post("/extract-file", status_code=status.HTTP_201_CREATED)
-async def extract_file():
+async def extract_file(
+    course_name: str | None = Query(default=None),
+    auto_generate_roadmaps: bool = Query(default=False),
+):
   try:
     if not S3_FILE.BUCKET_NAME:
       raise HTTPException(
           status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
           detail="S3 bucket name is not configured.",
       )
-    bucket_name = S3_FILE.BUCKET_NAME  
+    bucket_name = S3_FILE.BUCKET_NAME
     s3_directory = S3_FILE.S3_DIRECTORY.strip("/")
-    s3_folder_path = f"s3://{bucket_name}/{s3_directory}/"
-    logger.info("Getting s3 path for the files")
-    extractor = PDF_SCRAPE.PDFExtractor(s3_folder_path)
+    course_slug = re.sub(r"[^a-z0-9]+", "_", (course_name or "").lower()).strip("_") if course_name else ""
+    s3_folder_path = (
+        f"s3://{bucket_name}/{s3_directory}/{course_slug}/"
+        if course_slug
+        else f"s3://{bucket_name}/{s3_directory}/"
+    )
+    logger.info("Getting s3 path for the files: %s", s3_folder_path)
+    extractor = PDF_SCRAPE.PDFExtractor(s3_folder_path, course_name=course_name)
     logger.info("Extracting files in s3")
     collection = extractor.store_to_chroma()
     if collection is None:
@@ -102,10 +142,22 @@ async def extract_file():
           status_code=status.HTTP_404_NOT_FOUND,
           detail="No extractable files or content found in S3 path.",
       )
+    catalog_entries = await asyncio.to_thread(ROADMAP.sync_course_catalog, extractor.last_course_summaries)
+    try:
+      get_retriever().refresh_index()
+    except Exception as refresh_exc:
+      logger.warning("Failed to refresh in-memory BM25 index: %s", refresh_exc)
+
+    generated_summary = None
+    if auto_generate_roadmaps:
+      generated_summary = await ROADMAP.generate_all_roadmaps(only_missing=True)
+
     logger.info("PDFExtractor completed successfully.")
     return {
         "status": "success",
         "message": "Data extracted and stored to Chroma successfully.",
+        "courses_indexed": catalog_entries,
+        "roadmaps_generated": generated_summary,
     }
   except HTTPException:
     raise
@@ -113,60 +165,87 @@ async def extract_file():
     logger.exception("Extraction failed")
     raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
-# @app.post("/upload-website")
-# async def upload_website_scrape(url:HttpUrl):
-#     crawler = WEB_SCRAPE.WebScrapping(source_url=str(url))
-#     scraped_data = crawler.scrape_webpages()
-#     crawler.chunk_and_store_embeddings(scraped_data)
-#     logger.info("The Uploaded URL is extracted and stored to the DB.")
-#     return {"status": "success", "url": str(url)}
+
+@app.post("/upload-website", status_code=status.HTTP_201_CREATED)
+async def upload_website_scrape(
+    url: HttpUrl,
+    course_name: str | None = Query(default=None),
+    max_pages: int = Query(default=20, ge=1, le=50),
+):
+  """Crawl website documentation pages for a course, index into ChromaDB, and register in course_catalog."""
+  try:
+    crawler = WEB_SCRAPE.WebScrapping(source_url=str(url), course_name=course_name, max_pages=max_pages)
+    scraped_data = await asyncio.to_thread(crawler.scrape_webpages)
+    if not scraped_data:
+      raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No extractable content found at URL.")
+    await asyncio.to_thread(crawler.chunk_and_store_embeddings, scraped_data)
+    chapters = [doc.get("title", "") for doc in scraped_data if doc.get("title")]
+    catalog_entry = [{
+        "course_slug": crawler.course_slug,
+        "course_name": crawler.course_name,
+        "documents": [crawler.course_name],
+        "chapters": list(dict.fromkeys(chapters)),
+    }]
+    await asyncio.to_thread(ROADMAP.sync_course_catalog, catalog_entry)
+    try:
+      get_retriever().refresh_index()
+    except Exception as refresh_exc:
+      logger.warning("Failed to refresh in-memory BM25 index: %s", refresh_exc)
+    return {
+        "status": "success",
+        "url": str(url),
+        "course_slug": crawler.course_slug,
+        "pages_indexed": len(scraped_data),
+    }
+  except HTTPException:
+    raise
+  except Exception as e:
+    logger.exception("Website scrape failed")
+    raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
    
 
-@app.post("/chat", response_model=ChatResponse, status_code=status.HTTP_200_OK)
-async def chat_endpoint(request: ChatRequest):
-    """Receive user query, run RAG pipeline, log conversation turn, and return structured response."""
+def _classify_chat_error(exc: Exception) -> tuple[int, str]:
+    """Map runtime exceptions to HTTP status code and user-facing fallback message."""
+    err_text = str(exc)
+    if any(tok in err_text for tok in ("ThrottlingException", "ServiceUnavailableException", "Too many connections", "rate_limit", "429", "Timeout")):
+        return CONSTANT.THROTTLE_ERROR_CODE, CONSTANT.THROTTLE_ERROR_MESSAGE
+    return CONSTANT.ERROR_CODE, CONSTANT.ERROR_MESSAGE
 
-    payload = request.model_dump()
-    user_query = " ".join(request.query.split())
-    response_id = str(uuid.uuid4())
-    session_id = request.session_id or str(uuid.uuid4())
-    request_id = request.request_id or str(uuid.uuid4())
 
-    status_code = CONSTANT.SUCCESS_CODE
-    response_message = ""
-    response_sources: list[dict] = []
-    input_tokens = 0
-    output_tokens = 0
+def _coerce_int_id(value: str | int | None) -> int | None:
+    """Convert numeric user/course identifier to int for MongoDB schema validation."""
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    raw = str(value).strip()
+    return int(raw) if raw.isdigit() else None
+
+
+async def _finalize_and_log_chat(
+    request: ChatRequest,
+    user_query: str,
+    response_id: str,
+    session_id: str,
+    request_id: str,
+    status_code: int,
+    response_message: str,
+    input_tokens: int,
+    output_tokens: int,
+    resolved_language: str,
+    guardrail_triggered: bool,
+    db_name: str | None = None,
+    collection_name: str | None = None,
+    course_id: int | None = None,
+    started_at: datetime | None = None,
+    sources: list[dict] | None = None,
+) -> dict:
+    """Generate history title on new sessions, persist audit record to MongoDB, and build response envelope."""
     history_title = ""
     title_in_tokens = 0
     title_out_tokens = 0
-    resolved_language = request.language
-    guardrail_triggered = False
 
-    try:
-        rag_result = await generate_rag_response(
-            query=user_query,
-            language=request.language,
-            lms_name=request.lms_name,
-        )
-        response_message = rag_result.get("answer") or CONSTANT.ERROR_MESSAGE
-        response_sources = rag_result.get("sources") or []
-        input_tokens = int(rag_result.get("input_tokens") or 0)
-        output_tokens = int(rag_result.get("output_tokens") or 0)
-        resolved_language = rag_result.get("language") or request.language
-        guardrail_triggered = bool(rag_result.get("guardrail_triggered"))
-    except Exception as e:
-        logger.exception("Failed to generate chat response for query '%s': %s", user_query, e)
-        err_text = str(e)
-        if any(tok in err_text for tok in ("ThrottlingException", "ServiceUnavailableException", "Too many connections", "rate_limit", "429", "Timeout")):
-            status_code = CONSTANT.THROTTLE_ERROR_CODE
-            response_message = CONSTANT.THROTTLE_ERROR_MESSAGE
-        else:
-            status_code = CONSTANT.ERROR_CODE
-            response_message = CONSTANT.ERROR_MESSAGE
-        response_sources = []
-
-    collection = mongodb_conn()
+    collection = mongodb_conn(collection_name=collection_name, db_name=db_name)
     new_session = True if not request.session_id else await asyncio.to_thread(is_new_session, collection, session_id)
     if new_session and status_code == CONSTANT.SUCCESS_CODE and not guardrail_triggered:
         history_title, title_in_tokens, title_out_tokens = await generate_history_title(
@@ -177,17 +256,22 @@ async def chat_endpoint(request: ChatRequest):
     total_input_tokens = input_tokens + title_in_tokens
     total_output_tokens = output_tokens + title_out_tokens
     now = datetime.now(timezone.utc)
+    user_turn_time = started_at or now
+    coerced_user_id = _coerce_int_id(request.user_id)
+    coerced_course_id = _coerce_int_id(course_id)
 
     update_data = {
-        "userId": request.user_id,
+        "userId": coerced_user_id if coerced_user_id is not None else request.user_id,
+        "courseId": coerced_course_id,
         "sessionId": session_id,
         "requestId": request_id,
-        "responseSourceUrl": response_sources,
+        "messages": [
+            {"role": "user", "content": request.query, "at": user_turn_time},
+            {"role": "assistant", "content": response_message, "at": now},
+        ],
         "responseDetails": [{
-            "payload": payload,
+            "payload": request.model_dump(),
             "requestPrompt": request.query,
-            "modelName": os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"),
-            "embeddingModelName": "all-MiniLM-L6-v2",
             "inputToken": total_input_tokens,
             "outputToken": total_output_tokens,
             "responseText": response_message,
@@ -199,30 +283,166 @@ async def chat_endpoint(request: ChatRequest):
         "isDelete": False,
         "language": resolved_language,
         "historyTitle": history_title,
+        "createdAt": now,
     }
 
     await asyncio.to_thread(save_chat_history, collection, update_data)
     logger.info("Chat API END: %s", datetime.now(timezone.utc).isoformat())
 
-    return JSONResponse(
-        status_code=status_code,
-        content={
-            "status_code": status_code,
-            "data": {
-                "content": response_message,
-                "source_file": response_sources,
-                "response_id": response_id,
-                "history_title": history_title or None,
-                "input_tokens": total_input_tokens,
-                "output_tokens": total_output_tokens,
-            },
+    return {
+        "status_code": status_code,
+        "data": {
+            "content": response_message,
+            "source_file": sources or [],
+            "response_id": response_id,
+            "history_title": history_title or None,
+            "input_tokens": total_input_tokens,
+            "output_tokens": total_output_tokens,
         },
+    }
+
+
+@app.post("/chat", response_model=ChatResponse, status_code=status.HTTP_200_OK)
+async def chat_endpoint(request: ChatRequest):
+    """Receive user query, run RAG pipeline, log conversation turn, and return structured response."""
+    started_at = datetime.now(timezone.utc)
+    user_query = " ".join(request.query.split())
+    response_id = str(uuid.uuid4())
+    session_id = request.session_id or str(uuid.uuid4())
+    request_id = request.request_id or str(uuid.uuid4())
+
+    status_code = CONSTANT.SUCCESS_CODE
+    response_message = ""
+    input_tokens = 0
+    output_tokens = 0
+    resolved_language = request.language
+    guardrail_triggered = False
+    course_id = None
+    sources = []
+
+    try:
+        rag_result = await generate_rag_response(
+            query=user_query,
+            language=request.language,
+            lms_name=request.lms_name,
+            user_id=request.user_id,
+            roadmap_id=request.roadmap_id,
+            node_id=request.node_id,
+            course_slug=request.course_slug,
+            tutor_mode=request.tutor_mode,
+            filters=request.filters,
+        )
+        response_message = rag_result.get("answer") or CONSTANT.ERROR_MESSAGE
+        input_tokens = int(rag_result.get("input_tokens") or 0)
+        output_tokens = int(rag_result.get("output_tokens") or 0)
+        resolved_language = rag_result.get("language") or request.language
+        guardrail_triggered = bool(rag_result.get("guardrail_triggered"))
+        course_id = rag_result.get("course_id")
+        sources = rag_result.get("sources") or []
+    except Exception as e:
+        logger.exception("Failed to generate chat response for query '%s': %s", user_query, e)
+        status_code, response_message = _classify_chat_error(e)
+
+    envelope = await _finalize_and_log_chat(
+        request=request,
+        user_query=user_query,
+        response_id=response_id,
+        session_id=session_id,
+        request_id=request_id,
+        status_code=status_code,
+        response_message=response_message,
+        input_tokens=input_tokens,
+        output_tokens=output_tokens,
+        resolved_language=resolved_language,
+        guardrail_triggered=guardrail_triggered,
+        db_name=CONSTANT.MONGO_DB_NAME,
+        collection_name=CONSTANT.AI_CONVERSATIONS_COLLECTION,
+        course_id=course_id,
+        started_at=started_at,
+        sources=sources,
+    )
+    return JSONResponse(status_code=status_code, content=envelope)
+
+
+@app.post("/chat/stream")
+async def chat_stream_endpoint(request: ChatRequest):
+    """Stream RAG answer token-by-token over Server-Sent Events and emit final metadata and sources."""
+    started_at = datetime.now(timezone.utc)
+    user_query = " ".join(request.query.split())
+    response_id = str(uuid.uuid4())
+    session_id = request.session_id or str(uuid.uuid4())
+    request_id = request.request_id or str(uuid.uuid4())
+
+    async def event_generator():
+        status_code = CONSTANT.SUCCESS_CODE
+        response_message = ""
+        input_tokens = 0
+        output_tokens = 0
+        resolved_language = request.language
+        guardrail_triggered = False
+        course_id = None
+        sources = []
+
+        yield f"data: {json.dumps({'type': 'meta', 'response_id': response_id, 'session_id': session_id})}\n\n"
+
+        try:
+            async for event in stream_rag_response(
+                query=user_query,
+                language=request.language,
+                lms_name=request.lms_name,
+                user_id=request.user_id,
+                roadmap_id=request.roadmap_id,
+                node_id=request.node_id,
+                course_slug=request.course_slug,
+                tutor_mode=request.tutor_mode,
+                filters=request.filters,
+            ):
+                if event["type"] in ("status", "token"):
+                    yield f"data: {json.dumps(event)}\n\n"
+                elif event["type"] == "complete":
+                    rag_result = event["result"]
+                    response_message = rag_result.get("answer") or CONSTANT.ERROR_MESSAGE
+                    input_tokens = int(rag_result.get("input_tokens") or 0)
+                    output_tokens = int(rag_result.get("output_tokens") or 0)
+                    resolved_language = rag_result.get("language") or request.language
+                    guardrail_triggered = bool(rag_result.get("guardrail_triggered"))
+                    course_id = rag_result.get("course_id")
+                    sources = rag_result.get("sources") or []
+        except Exception as e:
+            logger.exception("Failed to stream chat response for query '%s': %s", user_query, e)
+            status_code, response_message = _classify_chat_error(e)
+
+        envelope = await _finalize_and_log_chat(
+            request=request,
+            user_query=user_query,
+            response_id=response_id,
+            session_id=session_id,
+            request_id=request_id,
+            status_code=status_code,
+            response_message=response_message,
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+            resolved_language=resolved_language,
+            guardrail_triggered=guardrail_triggered,
+            db_name=CONSTANT.MONGO_DB_NAME,
+            collection_name=CONSTANT.AI_CONVERSATIONS_COLLECTION,
+            course_id=course_id,
+            started_at=started_at,
+            sources=sources,
+        )
+        event_type = "done" if status_code == CONSTANT.SUCCESS_CODE else "error"
+        yield f"data: {json.dumps({'type': event_type, **envelope})}\n\n"
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
 
 @app.delete("/delete-collection", status_code=status.HTTP_200_OK)
 def delete_chroma_collection():
     try:
-        client = chromadb.CloudClient(api_key=os.getenv("CHROMA_API_KEY"),tenant=os.getenv("TENANT"),database=os.getenv("DATABASE"))
+        client = get_chroma_client()
         collection_name = CONSTANT.CHROMA_COLLECTIONS
         try:
             collection = client.get_collection(name=collection_name)
@@ -241,4 +461,101 @@ def delete_chroma_collection():
         raise
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@app.post("/auth/login", status_code=status.HTTP_200_OK)
+async def auth_login(request: LoginRequest):
+    """Identify user and return onboarding state plus course suggestions."""
+    return await asyncio.to_thread(ROADMAP.login_user, request.user_id, request.name)
+
+
+@app.get("/courses/suggestions", status_code=status.HTTP_200_OK)
+async def course_suggestions(q: str = Query(default="", description="Optional course filter")):
+    """Return available courses from stored roadmaps and ChromaDB documents."""
+    items = await asyncio.to_thread(ROADMAP.get_course_suggestions, q)
+    return {"suggestions": items}
+
+
+@app.post("/onboarding", status_code=status.HTTP_200_OK)
+async def save_onboarding(request: OnboardingRequest):
+    """Store user learning preferences and return their active personalized roadmap."""
+    return await ROADMAP.complete_onboarding(
+        user_id=request.user_id,
+        selected_course=request.selected_course,
+        skill_level=request.skill_level,
+        learning_goal=request.learning_goal or "",
+        name=request.name,
+    )
+
+
+@app.post("/roadmap/generate", status_code=status.HTTP_201_CREATED)
+async def generate_roadmap_endpoint(request: RoadmapGenerateRequest):
+    """Generate and persist a roadmap graph from ChromaDB TOC metadata or LLM curriculum."""
+    roadmap = await ROADMAP.generate_roadmap(
+        course_title=request.course_title,
+        roadmap_id=request.roadmap_id,
+        course_id=request.course_id,
+        course_slug=request.course_slug,
+        level=request.level,
+        status=request.status,
+        use_chroma_toc=request.use_chroma_toc,
+        fetch_youtube=request.fetch_youtube,
+    )
+    return {"status": "success", "roadmap": roadmap}
+
+
+@app.post("/roadmap/generate-all", status_code=status.HTTP_201_CREATED)
+async def generate_all_roadmaps_endpoint(request: BatchRoadmapGenerateRequest):
+    """Batch-generate roadmaps for every course in course_catalog and ChromaDB."""
+    summary = await ROADMAP.generate_all_roadmaps(
+        only_missing=request.only_missing,
+        fetch_youtube=request.fetch_youtube,
+        status=request.status,
+    )
+    return {"status": "success", **summary}
+
+
+@app.patch("/roadmap/{roadmap_id}/status", status_code=status.HTTP_200_OK)
+async def update_roadmap_status_endpoint(roadmap_id: str, request: RoadmapStatusUpdate):
+    """Publish or mark a roadmap as draft."""
+    updated = await asyncio.to_thread(ROADMAP.update_roadmap_status, roadmap_id, request.status)
+    if updated is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Roadmap '{roadmap_id}' not found.")
+    return {"status": "success", "roadmap": updated}
+
+
+@app.get("/roadmap/{roadmap_id}", status_code=status.HTTP_200_OK)
+async def get_roadmap_endpoint(roadmap_id: str, user_id: str | None = Query(default=None)):
+    """Return roadmap graph merged with student progress and assessment weak/strong topics."""
+    merged = await asyncio.to_thread(ROADMAP.get_merged_roadmap, roadmap_id, user_id)
+    if merged is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Roadmap '{roadmap_id}' not found.")
+    return merged
+
+
+@app.get("/roadmap/{roadmap_id}/node/{node_id}", status_code=status.HTTP_200_OK)
+async def get_roadmap_node_endpoint(roadmap_id: str, node_id: str, user_id: str | None = Query(default=None)):
+    """Return node YouTube videos, external links, grounded summary, and S3 sources."""
+    detail = await asyncio.to_thread(ROADMAP.get_node_detail, roadmap_id, node_id, user_id)
+    if detail is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Roadmap or node not found.")
+    return detail
+
+
+@app.patch("/roadmap/{roadmap_id}/progress", status_code=status.HTTP_200_OK)
+async def update_roadmap_progress_endpoint(roadmap_id: str, request: NodeProgressUpdate):
+    """Update a student's node completion status and return updated merged roadmap."""
+    try:
+        updated = await asyncio.to_thread(
+            ROADMAP.update_progress,
+            roadmap_id,
+            request.user_id,
+            request.node_id,
+            request.status,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+    if updated is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Roadmap '{roadmap_id}' not found.")
+    return updated
 

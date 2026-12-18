@@ -1,0 +1,130 @@
+{
+  "roadmap_id": "course_r_programming_v1",
+  "course_id": 101,
+  "course_slug": "r_programming",
+  "title": "R Programming & Data Analysis",
+  "version": 1,
+  "status": "published",
+  "course_details": {
+    "overview": "Step-by-step path from R syntax and data structures to Tidyverse data wrangling, ggplot2 visualization, and statistical modeling.",
+    "level": "Beginner to Intermediate",
+    "estimated_hours": 24,
+    "tags": ["R", "Statistics", "Tidyverse", "ggplot2", "Data Science"]
+  },
+  "source_type": "curated",
+  "nodes": [
+    {
+      "id": "r_node_1",
+      "title": "R Basics & RStudio Setup",
+      "category": "Fundamentals",
+      "level": 1,
+      "description": "Install R and RStudio, run basic expressions, manage variables, and understand R scripts and packages.",
+      "metadata_filter": { "chapter": "R Basics" },
+      "youtube_videos": [
+        {
+          "title": "R Programming Tutorial - Learn the Basics of Statistical Computing",
+          "video_id": "Evzqw_aZ1dM",
+          "url": "https://www.youtube.com/watch?v=Evzqw_aZ1dM",
+          "channel": "freeCodeCamp.org",
+          "duration": "2:10:00"
+        }
+      ],
+      "external_links": [
+        { "title": "CRAN R Project", "url": "https://cran.r-project.org/", "type": "docs" },
+        { "title": "RStudio User Guide", "url": "https://docs.posit.co/ide/user/", "type": "docs" }
+      ],
+      "resources": []
+    },
+    {
+      "id": "r_node_2",
+      "title": "Data Types & Data Frames",
+      "category": "Data Structures",
+      "level": 2,
+      "description": "Work with atomic vectors, factors, lists, matrices, and tabular data frames / tibbles.",
+      "metadata_filter": { "chapter": "Data Structures" },
+      "youtube_videos": [
+        {
+          "title": "R Programming Tutorial (Vectors & Data Frames)",
+          "video_id": "Evzqw_aZ1dM",
+          "url": "https://www.youtube.com/watch?v=Evzqw_aZ1dM",
+          "channel": "freeCodeCamp.org",
+          "duration": "Full Course"
+        }
+      ],
+      "external_links": [
+        { "title": "R for Data Science — Data Frames", "url": "https://r4ds.hadley.nz/", "type": "book" }
+      ],
+      "resources": []
+    },
+    {
+      "id": "r_node_3",
+      "title": "Data Wrangling with dplyr",
+      "category": "Tidyverse",
+      "level": 3,
+      "description": "Filter rows, select columns, mutate variables, group_by, summarise, and pivot messy tables with dplyr and tidyr.",
+      "metadata_filter": { "chapter": "Data Wrangling" },
+      "youtube_videos": [
+        {
+          "title": "Data Wrangling with dplyr & Tidyverse",
+          "video_id": "Evzqw_aZ1dM",
+          "url": "https://www.youtube.com/results?search_query=dplyr+data+wrangling+in+R+tutorial",
+          "channel": "YouTube Search",
+          "duration": "Playlist"
+        }
+      ],
+      "external_links": [
+        { "title": "dplyr Official Documentation", "url": "https://dplyr.tidyverse.org/", "type": "docs" },
+        { "title": "tidyr Documentation", "url": "https://tidyr.tidyverse.org/", "type": "docs" }
+      ],
+      "resources": []
+    },
+    {
+      "id": "r_node_4",
+      "title": "Data Visualization with ggplot2",
+      "category": "Visualization",
+      "level": 4,
+      "description": "Build layered charts using the Grammar of Graphics: aesthetics, geoms, facets, and publication themes.",
+      "metadata_filter": { "chapter": "Visualization" },
+      "youtube_videos": [
+        {
+          "title": "ggplot2 Grammar of Graphics Tutorial",
+          "video_id": "Evzqw_aZ1dM",
+          "url": "https://www.youtube.com/results?search_query=ggplot2+tutorial+in+R",
+          "channel": "YouTube Search",
+          "duration": "Tutorial"
+        }
+      ],
+      "external_links": [
+        { "title": "ggplot2 Reference", "url": "https://ggplot2.tidyverse.org/", "type": "docs" }
+      ],
+      "resources": []
+    },
+    {
+      "id": "r_node_5",
+      "title": "Statistical Modeling & Reporting",
+      "category": "Analytics",
+      "level": 5,
+      "description": "Run hypothesis tests, linear/logistic regression (lm/glm), and publish reproducible reports with Quarto and R Markdown.",
+      "metadata_filter": { "chapter": "Statistics" },
+      "youtube_videos": [
+        {
+          "title": "Statistical Modeling & Linear Regression in R",
+          "video_id": "Evzqw_aZ1dM",
+          "url": "https://www.youtube.com/results?search_query=linear+regression+statistical+modeling+in+R",
+          "channel": "YouTube Search",
+          "duration": "Tutorial"
+        }
+      ],
+      "external_links": [
+        { "title": "Quarto Documentation", "url": "https://quarto.org/docs/guide/", "type": "docs" }
+      ],
+      "resources": []
+    }
+  ],
+  "edges": [
+    { "from": "r_node_1", "to": "r_node_2", "type": "prerequisite" },
+    { "from": "r_node_2", "to": "r_node_3", "type": "prerequisite" },
+    { "from": "r_node_3", "to": "r_node_4", "type": "prerequisite" },
+    { "from": "r_node_4", "to": "r_node_5", "type": "prerequisite" }
+  ]
+}

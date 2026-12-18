@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LMS RAG Assistant · Learning Hub</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2300f5d4'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='system-ui,sans-serif' font-size='12' font-weight='800' fill='%2304101f'%3ERAG%3C/text%3E%3C/svg%3E"
+  />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("lms_rag_theme_v1");
+        document.documentElement.setAttribute("data-theme", t === "light" ? "light" : "dark");
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- SLIM 56px TOP BAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-mark" aria-hidden="true">RAG</div>
+        <div class="course-identity">
+          <div class="course-title-row">
+            <h1 id="chatTitle">Learning Hub</h1>
+            <span class="health-pill" id="healthPill" title="Backend API status">
+              <span class="dot" id="healthDot"></span>
+              <span id="healthText">Checking...</span>
+            </span>
+          </div>
+          <p class="session-meta" id="sessionMeta"></p>
+        </div>
+      </div>
+
+      <div class="mode-switcher" role="tablist" aria-label="Workspace mode">
+        <button class="mode-tab active" id="tabLearningHub" type="button" role="tab" aria-selected="true" data-mode="hub">
+          Learning Hub
+        </button>
+        <button class="mode-tab" id="tabFullChat" type="button" role="tab" aria-selected="false" data-mode="chat">
+          Full KB Chat
+        </button>
+      </div>
+
+      <div class="topbar-right">
+        <span class="course-progress-pill" id="courseProgressPct" title="Course completion">0%</span>
+        <button class="btn btn-secondary btn-sm theme-toggle-btn" id="themeToggleBtn" type="button" aria-label="Toggle light or dark theme" title="Switch Light / Dark Neon theme">
+          <span id="themeIcon" aria-hidden="true">☀</span>
+          <span id="themeLabel">Light</span>
+        </button>
+        <button class="btn btn-secondary btn-sm" id="switchCourseBtn" type="button">Switch Course</button>
+        <button class="btn btn-secondary btn-sm" id="openKbDrawerBtn" type="button">Manage KB</button>
+        <span class="user-badge" id="userBadge">student_001</span>
+      </div>
+    </header>
+
+    <!-- MOBILE SUB-TABS FOR LEARNING HUB (< 960px) -->
+    <div class="mobile-pane-bar" id="mobilePaneBar" role="tablist" aria-label="Learning Hub panels">
+      <button class="mobile-pane-tab" type="button" data-pane="roadmap">Roadmap</button>
+      <button class="mobile-pane-tab active" type="button" data-pane="lesson">Lesson</button>
+      <button class="mobile-pane-tab" type="button" data-pane="tutor">AI Tutor</button>
+    </div>
+
+    <!-- OPTION 1: 3-COLUMN LEARNING HUB (Roadmap Left | Video & Notes Center | AI Tutor Right) -->
+    <section class="hub-layout" id="learningHubView">
+      <!-- 1. LEFT RAIL: CLEAN TIMELINE STEPPER ROADMAP -->
+      <aside class="roadmap-panel" id="roadmapPanel" data-pane="roadmap">
+        <div class="roadmap-panel-header">
+          <div class="roadmap-header-top">
+            <div>
+              <div class="panel-kicker">Learning Path</div>
+              <div class="roadmap-count" id="roadmapCountLabel">0 / 0 completed</div>
+            </div>
+            <label class="filter-chip" title="Show only topics flagged for review">
+              <input type="checkbox" id="weakOnlyToggle" />
+              <span>Needs Review</span>
+            </label>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="roadmapPanelBar" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="roadmap-tree thin-scroll" id="roadmapTree"></div>
+      </aside>
+
+      <!-- 2. CENTER STAGE: LESSON HEADER + 16:9 VIDEO + TABBED SUMMARY & FILES -->
+      <main class="hub-main thin-scroll active-mobile-pane" id="lessonPane" data-pane="lesson">
+        <div class="lesson-container">
+          <!-- Topic Hero Header -->
+          <div class="lesson-header">
+            <div class="lesson-header-text">
+              <div class="lesson-breadcrumb">
+                <span class="topic-kicker" id="activeNodeCategory">Topic</span>
+                <span class="crumb-sep" aria-hidden="true">·</span>
+                <span class="course-sub" id="courseSubtitle">Select a course to begin</span>
+              </div>
+              <h2 id="activeNodeTitle">Choose a topic from the roadmap</h2>
+              <p class="topic-desc" id="activeNodeDesc"></p>
+            </div>
+            <div class="lesson-header-actions">
+              <button class="btn btn-primary btn-sm" id="markCompleteBtn" type="button">Mark Complete ✓</button>
+              <select class="status-select" id="activeNodeStatusSelect" aria-label="Topic status">
+                <option value="pending">Pending</option>
+                <option value="in_progress">In Progress</option>
+                <option value="completed">Completed</option>
+                <option value="skipped">Skipped</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Assessment Weak Topic Alert (hidden when empty) -->
+          <div class="assessment-alert" id="assessmentAlert" hidden>
+            <span id="assessmentAlertText"></span>
+            <button class="alert-action" id="practiceWeakBtn" type="button">Practice 3 MCQs</button>
+          </div>
+
+          <!-- Video Stage -->
+          <div class="video-stage" id="videoStage">
+            <div class="video-placeholder" id="videoPlaceholder">
+              Select a topic on the left roadmap to load its tutorial video and resources.
+            </div>
+          </div>
+
+          <!-- Tabbed Grounded Summary & Course Files -->
+          <div class="notes-card">
+            <div class="notes-tabs" role="tablist" aria-label="Lesson materials">
+              <button class="notes-tab active" id="notesTabSummary" type="button" role="tab" aria-selected="true" data-notes-tab="summary">
+                Summary &amp; Overview
+              </button>
+              <button class="notes-tab" id="notesTabFiles" type="button" role="tab" aria-selected="false" data-notes-tab="files">
+                Files &amp; Links <span class="tab-count" id="resourcesCountBadge">0</span>
+              </button>
+            </div>
+
+            <div class="notes-panel" id="notesSummaryPanel">
+              <p class="course-overview" id="courseOverview"></p>
+              <div class="grounded-box" id="groundedSummaryBox" hidden>
+                <div class="grounded-label">Grounded Course Notes</div>
+                <p id="groundedSummaryText"></p>
+              </div>
+            </div>
+
+            <div class="notes-panel" id="notesFilesPanel" hidden>
+              <div class="resource-section" id="videoLinksSection">
+                <div class="grounded-label">Videos &amp; References</div>
+                <div class="resource-links" id="videoLinksBox"></div>
+              </div>
+              <div class="resource-section" id="s3ResourcesSection" hidden>
+                <div class="grounded-label">Course Materials (S3)</div>
+                <div class="resource-links" id="s3ResourcesBox"></div>
+              </div>
+              <p class="muted-empty" id="noResourcesMsg">No extra files or links attached to this topic yet.</p>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- 3. RIGHT RAIL: FULL-HEIGHT DOCKED AI TUTOR CHAT -->
+      <aside class="tutor-rail" id="hubChatCard" data-pane="tutor">
+        <div class="tutor-header">
+          <div class="tutor-header-info">
+            <div class="tutor-title-row">
+              <h3>AI Tutor</h3>
+              <select class="session-select" id="hubSessionSelect" aria-label="Switch conversation"></select>
+            </div>
+            <span class="tutor-scope" id="tutorScopeLabel">Scoped to active topic</span>
+          </div>
+          <button class="btn btn-secondary btn-xs" id="newChatBtn" type="button">+ New</button>
+        </div>
+
+        <div class="hub-messages thin-scroll" id="hubMessages"></div>
+
+        <div class="tutor-footer">
+          <div class="tutor-quick-actions">
+            <button class="chip tutor-action-chip" type="button" data-tutor-mode="explain">Explain Simply</button>
+            <button class="chip tutor-action-chip" type="button" data-tutor-mode="example">Show Example</button>
+            <button class="chip tutor-action-chip" type="button" data-tutor-mode="quiz">Quiz Me</button>
+          </div>
+          <form class="composer hub-composer" id="hubChatForm">
+            <textarea
+              id="hubQueryInput"
+              rows="1"
+              minlength="2"
+              maxlength="500"
+              placeholder="Ask a question about this topic..."
+              required
+            ></textarea>
+            <div class="composer-actions">
+              <span class="char-count" id="hubCharCount">0 / 500</span>
+              <div class="composer-buttons">
+                <button class="btn btn-danger btn-xs" id="hubStopBtn" type="button" hidden>Stop</button>
+                <button class="btn btn-primary btn-xs" id="hubSendBtn" type="submit">Send</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </aside>
+    </section>
+
+    <!-- FULL KB CHAT VIEW (Left Conversation Rail + Clean Centered Reading Column) -->
+    <section class="full-chat-layout" id="fullChatView" hidden>
+      <aside class="chat-history-rail" id="chatHistoryRail">
+        <div class="history-rail-top">
+          <button class="btn btn-primary full-width" id="fullNewChatBtn" type="button">+ New Conversation</button>
+          <button class="btn btn-ghost btn-sm history-close-btn" id="closeHistoryBtn" type="button" aria-label="Close history">✕</button>
+        </div>
+        <div class="panel-kicker history-label">Conversations</div>
+        <ul class="session-list thin-scroll" id="sessionList"></ul>
+      </aside>
+
+      <div class="full-chat-main">
+        <div class="full-chat-mobile-bar">
+          <button class="btn btn-secondary btn-xs" id="toggleHistoryBtn" type="button">History</button>
+          <span class="full-chat-session-title" id="fullChatSessionTitle">New Conversation</span>
+        </div>
+
+        <section class="messages thin-scroll" id="messages">
+          <div class="empty-state" id="emptyState">
+            <h3>Ask across your LMS Knowledge Base</h3>
+            <p>Queries run through guardrails, hybrid ChromaDB + BM25 search, and CrossEncoder reranking with clickable citations.</p>
+            <div class="starter-chips">
+              <button class="chip" type="button" data-query="What is FastAPI?">What is FastAPI?</button>
+              <button class="chip" type="button" data-query="What are the key features of FastAPI?">Key features of FastAPI</button>
+              <button class="chip" type="button" data-query="How do I install FastAPI and Uvicorn?">How to install FastAPI?</button>
+            </div>
+          </div>
+        </section>
+
+        <footer class="composer-wrap">
+          <form class="composer" id="chatForm">
+            <textarea
+              id="queryInput"
+              rows="1"
+              minlength="2"
+              maxlength="500"
+              placeholder="Ask a question across all indexed courses (2–500 characters)..."
+              required
+            ></textarea>
+            <div class="composer-actions">
+              <span class="char-count" id="charCount">0 / 500</span>
+              <div class="composer-buttons">
+                <button class="btn btn-danger btn-sm" id="stopBtn" type="button" hidden>Stop</button>
+                <button class="btn btn-primary btn-sm" id="sendBtn" type="submit">Send</button>
+              </div>
+            </div>
+          </form>
+        </footer>
+      </div>
+    </section>
+  </div>
+
+  <!-- SLIDE-OVER DRAWER: KNOWLEDGE BASE & REQUEST SETTINGS -->
+  <div class="drawer-backdrop" id="kbDrawer" hidden>
+    <aside class="drawer-panel thin-scroll" role="dialog" aria-modal="true" aria-labelledby="kbDrawerTitle">
+      <div class="drawer-header">
+        <div>
+          <h2 id="kbDrawerTitle">Knowledge Base &amp; Settings</h2>
+          <p class="drawer-sub">Upload course files to S3, index ChromaDB, generate roadmaps, and configure API settings.</p>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="closeKbDrawerBtn" type="button">Close</button>
+      </div>
+
+      <section class="drawer-section">
+        <div class="panel-kicker">Upload Course Material</div>
+        <form id="uploadForm" class="kb-card">
+          <input type="text" id="uploadCourseName" class="kb-input" placeholder="Course name (optional, e.g. R Programming)" />
+          <label class="file-drop" for="fileInput" id="fileDropLabel">
+            <input type="file" id="fileInput" accept=".pdf,.docx,.ppt,.pptx,.xlsx,.txt" hidden />
+            <span id="fileNameDisplay">Choose .pdf, .docx, .pptx, .xlsx, or .txt</span>
+          </label>
+          <button class="btn btn-primary full-width" id="uploadBtn" type="submit" disabled>
+            Upload to S3
+          </button>
+        </form>
+      </section>
+
+      <section class="drawer-section">
+        <div class="panel-kicker">Indexing &amp; Roadmaps</div>
+        <div class="kb-actions">
+          <button class="btn btn-secondary full-width" id="extractBtn" type="button">
+            Extract &amp; Index S3 Files
+          </button>
+          <div class="inline-generate-row">
+            <input type="text" id="generateCourseInput" class="kb-input" placeholder="Course title for roadmap..." />
+            <button class="btn btn-secondary btn-sm" id="generateRoadmapBtn" type="button">
+              Generate
+            </button>
+          </div>
+          <button class="btn btn-secondary full-width" id="generateAllRoadmapsBtn" type="button">
+            Generate All Course Roadmaps
+          </button>
+          <button class="btn btn-danger full-width" id="deleteCollectionBtn" type="button">
+            Delete Collection
+          </button>
+        </div>
+        <div class="kb-status" id="kbStatus" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="drawer-section">
+        <details open>
+          <summary class="panel-kicker">Request Settings</summary>
+          <div class="settings-grid">
+            <label>
+              <span>API Base URL</span>
+              <input type="url" id="apiBaseInput" placeholder="http://127.0.0.1:8000" />
+            </label>
+            <label>
+              <span>User ID</span>
+              <input type="text" id="userIdInput" placeholder="student_001" />
+            </label>
+            <label>
+              <span>LMS Name</span>
+              <input type="text" id="lmsNameInput" placeholder="LMS" />
+            </label>
+            <label>
+              <span>Language</span>
+              <input type="text" id="languageInput" value="English" />
+            </label>
+          </div>
+        </details>
+      </section>
+    </aside>
+  </div>
+
+  <!-- LOGIN & ONBOARDING MODAL -->
+  <div class="modal-backdrop" id="onboardingModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
+      <div class="modal-step" id="loginStep">
+        <span class="modal-badge">Step 1 · Student Login</span>
+        <h2 id="onboardingTitle">Welcome to AI LMS Learning Hub</h2>
+        <p class="modal-sub">Sign in with your Student ID to load your saved roadmap, assessment insights, and chat history.</p>
+        <form id="loginForm" class="modal-form">
+          <label>
+            <span>Student / User ID</span>
+            <input type="text" id="loginUserId" placeholder="student_001" required />
+          </label>
+          <label>
+            <span>Your Name (optional)</span>
+            <input type="text" id="loginUserName" placeholder="Alex" />
+          </label>
+          <button class="btn btn-primary full-width" id="loginSubmitBtn" type="submit">Continue →</button>
+        </form>
+      </div>
+
+      <div class="modal-step" id="courseQuestionStep" hidden>
+        <span class="modal-badge">Step 2 · Personalize Your Learning Path</span>
+        <h2>What do you want to learn?</h2>
+        <p class="modal-sub">Pick a suggested course below or enter a topic from your uploaded course materials.</p>
+        <form id="onboardingForm" class="modal-form">
+          <label>
+            <span>Course or Topic</span>
+            <input type="text" id="courseSearchInput" placeholder="e.g., R Programming, FastAPI, Python..." required />
+          </label>
+          <div class="suggestion-chips" id="courseSuggestionChips"></div>
+
+          <div class="skill-row">
+            <span>Skill Level</span>
+            <div class="skill-pills" id="skillLevelPills">
+              <button class="chip skill-pill active" type="button" data-level="beginner">Beginner</button>
+              <button class="chip skill-pill" type="button" data-level="intermediate">Intermediate</button>
+              <button class="chip skill-pill" type="button" data-level="advanced">Advanced</button>
+            </div>
+          </div>
+
+          <label>
+            <span>Learning Goal (optional)</span>
+            <input type="text" id="learningGoalInput" placeholder="e.g., Master data wrangling and pass Week 4 quiz" />
+          </label>
+
+          <div class="modal-actions">
+            <button class="btn btn-ghost" id="closeOnboardingBtn" type="button" hidden>Cancel</button>
+            <button class="btn btn-primary full-width" id="onboardingSubmitBtn" type="submit">Start Learning Path →</button>
+          </div>
+          <div class="kb-status" id="onboardingStatus"></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+{
+  "roadmap_id": "course_python_ds_v1",
+  "course_id": 103,
+  "course_slug": "python_for_data_science",
+  "title": "Python for Data Science",
+  "version": 1,
+  "status": "published",
+  "course_details": {
+    "overview": "Learn Python fundamentals, NumPy arrays, Pandas data analysis, and data visualization for machine learning workflows.",
+    "level": "Beginner",
+    "estimated_hours": 20,
+    "tags": ["Python", "NumPy", "Pandas", "Data Science"]
+  },
+  "source_type": "curated",
+  "nodes": [
+    {
+      "id": "py_node_1",
+      "title": "Python Core Syntax & Functions",
+      "category": "Fundamentals",
+      "level": 1,
+      "description": "Master variables, collections, comprehensions, functions, and virtual environments.",
+      "metadata_filter": {},
+      "youtube_videos": [
+        {
+          "title": "Learn Python for Data Science - Full Course",
+          "video_id": "hN7m5s1hUoc",
+          "url": "https://www.youtube.com/watch?v=hN7m5s1hUoc",
+          "channel": "freeCodeCamp.org",
+          "duration": "Full Course"
+        }
+      ],
+      "external_links": [
+        { "title": "Python Official Docs", "url": "https://docs.python.org/3/", "type": "docs" }
+      ],
+      "resources": []
+    },
+    {
+      "id": "py_node_2",
+      "title": "NumPy & Vectorized Computation",
+      "category": "Numerical Computing",
+      "level": 2,
+      "description": "Use NumPy ndarrays, broadcasting, indexing, and linear algebra operations.",
+      "metadata_filter": {},
+      "youtube_videos": [
+        {
+          "title": "Python for Data Science (NumPy)",
+          "video_id": "hN7m5s1hUoc",
+          "url": "https://www.youtube.com/watch?v=hN7m5s1hUoc",
+          "channel": "freeCodeCamp.org",
+          "duration": "Full Course"
+        }
+      ],
+      "external_links": [
+        { "title": "NumPy Documentation", "url": "https://numpy.org/doc/", "type": "docs" }
+      ],
+      "resources": []
+    },
+    {
+      "id": "py_node_3",
+      "title": "Pandas DataFrames & Cleaning",
+      "category": "Data Wrangling",
+      "level": 3,
+      "description": "Load CSV/Excel datasets, handle missing values, groupby aggregations, and merge tables with Pandas.",
+      "metadata_filter": {},
+      "youtube_videos": [
+        {
+          "title": "Pandas Data Analysis Tutorial",
+          "video_id": "hN7m5s1hUoc",
+          "url": "https://www.youtube.com/results?search_query=pandas+data+analysis+python+tutorial",
+          "channel": "YouTube Search",
+          "duration": "Tutorial"
+        }
+      ],
+      "external_links": [
+        { "title": "Pandas User Guide", "url": "https://pandas.pydata.org/docs/user_guide/index.html", "type": "docs" }
+      ],
+      "resources": []
+    }
+  ],
+  "edges": [
+    { "from": "py_node_1", "to": "py_node_2", "type": "prerequisite" },
+    { "from": "py_node_2", "to": "py_node_3", "type": "prerequisite" }
+  ]
+}

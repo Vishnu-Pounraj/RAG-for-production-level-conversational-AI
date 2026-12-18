@@ -1,14 +1,19 @@
 from pydantic import BaseModel, Field
-from typing import List, Optional
+from typing import Any, Dict, List, Literal, Optional, Union
 
 
 class ChatRequest(BaseModel):
     query: str = Field(..., min_length=2, max_length=500, description="User question")
-    user_id: Optional[str] = Field(default=None, description="User or student identifier")
+    user_id: Optional[Union[str, int]] = Field(default=None, description="User or student identifier")
     session_id: Optional[str] = Field(default=None, description="Conversation session identifier")
     request_id: Optional[str] = Field(default=None, description="Client request identifier")
     language: str = Field(default="English", description="Response language")
     lms_name: Optional[str] = Field(default=None, description="LMS display name")
+    roadmap_id: Optional[str] = Field(default=None, description="Active roadmap identifier")
+    node_id: Optional[str] = Field(default=None, description="Selected roadmap node identifier")
+    course_slug: Optional[str] = Field(default=None, description="Active course slug for scoping retrieval")
+    tutor_mode: Literal["qa", "explain", "example", "quiz"] = Field(default="qa", description="AI Tutor response style")
+    filters: Optional[Dict[str, Any]] = Field(default=None, description="Optional metadata filter for Chroma/BM25 retrieval")
 
 
 class SourceReference(BaseModel):
@@ -31,3 +36,43 @@ class ChatData(BaseModel):
 class ChatResponse(BaseModel):
     status_code: int
     data: ChatData
+
+
+class LoginRequest(BaseModel):
+    user_id: str = Field(..., min_length=1, max_length=120, description="User or student identifier")
+    name: Optional[str] = Field(default=None, max_length=120, description="Display name")
+
+
+class OnboardingRequest(BaseModel):
+    user_id: str = Field(..., min_length=1, max_length=120)
+    name: Optional[str] = Field(default=None, max_length=120)
+    selected_course: str = Field(..., min_length=1, max_length=200)
+    skill_level: Literal["beginner", "intermediate", "advanced"] = Field(default="beginner")
+    learning_goal: Optional[str] = Field(default="", max_length=300)
+
+
+class RoadmapGenerateRequest(BaseModel):
+    course_title: str = Field(..., min_length=2, max_length=200)
+    roadmap_id: Optional[str] = Field(default=None, max_length=120)
+    course_id: Optional[int] = Field(default=None)
+    course_slug: Optional[str] = Field(default=None, max_length=120)
+    level: str = Field(default="Beginner to Intermediate")
+    status: Literal["draft", "published"] = Field(default="published")
+    use_chroma_toc: bool = Field(default=True, description="Extract TOC metadata from ChromaDB to structure the roadmap")
+    fetch_youtube: bool = Field(default=True, description="Enrich nodes with YouTube videos when YOUTUBE_API_KEY is set")
+
+
+class BatchRoadmapGenerateRequest(BaseModel):
+    only_missing: bool = Field(default=True, description="Skip courses that already have a roadmap")
+    fetch_youtube: bool = Field(default=True, description="Enrich generated nodes with YouTube links when YOUTUBE_API_KEY is set")
+    status: Literal["draft", "published"] = Field(default="published")
+
+
+class RoadmapStatusUpdate(BaseModel):
+    status: Literal["draft", "published"]
+
+
+class NodeProgressUpdate(BaseModel):
+    user_id: str = Field(..., min_length=1, max_length=120)
+    node_id: str = Field(..., min_length=1, max_length=120)
+    status: Literal["pending", "in_progress", "completed", "skipped"]

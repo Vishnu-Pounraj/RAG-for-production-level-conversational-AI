@@ -1,0 +1,84 @@
+{
+  "roadmap_id": "course_fastapi_v1",
+  "course_id": 102,
+  "course_slug": "fastapi_backend_development",
+  "title": "FastAPI Backend Development",
+  "version": 1,
+  "status": "published",
+  "course_details": {
+    "overview": "Build production Python REST and streaming APIs with FastAPI, Pydantic validation, async endpoints, and database integration.",
+    "level": "Beginner to Intermediate",
+    "estimated_hours": 18,
+    "tags": ["Python", "FastAPI", "Pydantic", "REST API", "Backend"]
+  },
+  "source_type": "curated",
+  "nodes": [
+    {
+      "id": "fa_node_1",
+      "title": "FastAPI Setup & Path Operations",
+      "category": "Foundations",
+      "level": 1,
+      "description": "Install FastAPI and Uvicorn, define GET/POST endpoints, path parameters, and automatic OpenAPI docs.",
+      "metadata_filter": { "chapter": "FastAPI" },
+      "youtube_videos": [
+        {
+          "title": "FastAPI Tutorial for Beginners - Full Course",
+          "video_id": "0sOvCWFmrtA",
+          "url": "https://www.youtube.com/watch?v=0sOvCWFmrtA",
+          "channel": "freeCodeCamp.org",
+          "duration": "Full Course"
+        }
+      ],
+      "external_links": [
+        { "title": "FastAPI Official Tutorial", "url": "https://fastapi.tiangolo.com/tutorial/", "type": "docs" }
+      ],
+      "resources": []
+    },
+    {
+      "id": "fa_node_2",
+      "title": "Pydantic Models & Request Validation",
+      "category": "Data Validation",
+      "level": 2,
+      "description": "Define strict request and response schemas with Pydantic BaseModel, Field constraints, and HTTP status codes.",
+      "metadata_filter": { "chapter": "Pydantic" },
+      "youtube_videos": [
+        {
+          "title": "Python API Development - Comprehensive Course",
+          "video_id": "hgaTQJBuiS8",
+          "url": "https://www.youtube.com/watch?v=hgaTQJBuiS8",
+          "channel": "freeCodeCamp.org",
+          "duration": "Full Course"
+        }
+      ],
+      "external_links": [
+        { "title": "Pydantic Docs", "url": "https://docs.pydantic.dev/", "type": "docs" }
+      ],
+      "resources": []
+    },
+    {
+      "id": "fa_node_3",
+      "title": "Async Streaming & RAG Integration",
+      "category": "AI Backends",
+      "level": 3,
+      "description": "Implement async generators, Server-Sent Events (SSE) with StreamingResponse, and LLM/vector-DB backends.",
+      "metadata_filter": { "chapter": "Streaming" },
+      "youtube_videos": [
+        {
+          "title": "FastAPI Streaming & Async APIs",
+          "video_id": "0sOvCWFmrtA",
+          "url": "https://www.youtube.com/results?search_query=FastAPI+StreamingResponse+SSE+tutorial",
+          "channel": "YouTube Search",
+          "duration": "Tutorial"
+        }
+      ],
+      "external_links": [
+        { "title": "FastAPI Async Docs", "url": "https://fastapi.tiangolo.com/async/", "type": "docs" }
+      ],
+      "resources": []
+    }
+  ],
+  "edges": [
+    { "from": "fa_node_1", "to": "fa_node_2", "type": "prerequisite" },
+    { "from": "fa_node_2", "to": "fa_node_3", "type": "prerequisite" }
+  ]
+}

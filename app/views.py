@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 from groq import AsyncGroq
 
 from . import constant as CONSTANT
-from .retriever import HybridRetrieval
+from . import mongodb_conn
 
 load_dotenv()
 
@@ -23,14 +23,17 @@ lms_config = prompts.get("chatbot_lms", {}).get("LMS", {})
 prompt_template = lms_config.get("prompt_template", "")
 title_prompt_template = prompts.get("chatbot_prompts", {}).get("title_prompt", "")
 guardrail_prompt_template = prompts.get("chatbot_prompts", {}).get("guardrail_prompt", "")
+tutor_mode_instructions = prompts.get("chatbot_prompts", {}).get("tutor_mode_instructions", {}) or {}
 
-_retriever: HybridRetrieval | None = None
+
+_retriever = None
 _groq_client: AsyncGroq | None = None
 
 
-def get_retriever() -> HybridRetrieval:
+def get_retriever():
     global _retriever
     if _retriever is None:
+        from .retriever import HybridRetrieval
         _retriever = HybridRetrieval()
     return _retriever
 
@@ -158,6 +161,93 @@ def save_chat_history(collection, record: dict) -> bool:
         return False
 
 
+def _build_user_id_candidates(user_id: str | int | None) -> list[str | int]:
+    """Return string and integer representations of user_id for flexible MongoDB matching."""
+    if user_id is None or isinstance(user_id, bool):
+        return []
+    if isinstance(user_id, int):
+        return [user_id, str(user_id)]
+    raw = str(user_id).strip()
+    if not raw:
+        return []
+    candidates: list[str | int] = [raw]
+    if raw.isdigit():
+        candidates.append(int(raw))
+    return candidates
+
+
+def get_latest_student_assessment(user_id: str | int | None) -> dict | None:
+    """Fetch the most recent assessment record for a student from gateway_rag.assessments."""
+    candidate_ids = _build_user_id_candidates(user_id)
+    if not candidate_ids:
+        return None
+    collection = mongodb_conn(
+        collection_name=CONSTANT.ASSESSMENTS_COLLECTION,
+        db_name=CONSTANT.MONGO_DB_NAME,
+    )
+    if collection is None:
+        return None
+    try:
+        doc = collection.find_one(
+            {"$or": [{"userId": {"$in": candidate_ids}}, {"user_id": {"$in": candidate_ids}}]},
+            {
+                "userId": 1,
+                "user_id": 1,
+                "studentName": 1,
+                "userName": 1,
+                "user_name": 1,
+                "courseName": 1,
+                "course_name": 1,
+                "title": 1,
+                "weakTopics": 1,
+                "weak_topics": 1,
+                "strongTopics": 1,
+                "strong_topics": 1,
+            },
+            sort=[("submittedAt", -1), ("datetime", -1), ("createdAt", -1), ("_id", -1)],
+        )
+        if not doc:
+            return None
+        resolved_uid = doc.get("userId") if doc.get("userId") is not None else doc.get("user_id")
+        weak = doc.get("weakTopics") if doc.get("weakTopics") is not None else doc.get("weak_topics")
+        strong = doc.get("strongTopics") if doc.get("strongTopics") is not None else doc.get("strong_topics")
+        return {
+            "user_id": resolved_uid,
+            "user_name": str(doc.get("studentName") or doc.get("userName") or doc.get("user_name") or "").strip(),
+            "course_name": str(doc.get("courseName") or doc.get("course_name") or "").strip(),
+            "title": str(doc.get("title") or "").strip(),
+            "weak_topics": weak if weak is not None else [],
+            "strong_topics": strong if strong is not None else [],
+        }
+    except Exception as exc:
+        logger.warning(f"MongoDB assessment lookup skipped: {exc}")
+        return None
+
+
+def _format_topics(value: object) -> str:
+    """Format topic list or string into a readable comma-separated summary."""
+    if isinstance(value, (list, tuple)):
+        items = [str(item).strip() for item in value if str(item).strip()]
+        return ", ".join(items) if items else "None"
+    text = str(value or "").strip()
+    return text or "None"
+
+
+def _format_assessment_context(assessment: dict | None) -> str:
+    """Format latest assessment details into a text block appended to the user query."""
+    if not assessment:
+        return ""
+    return (
+        "Student Assessment Context:\n"
+        f"User ID: {assessment.get('user_id', '')}\n"
+        f"User Name: {assessment.get('user_name', '')}\n"
+        f"Course Name: {assessment.get('course_name', '')}\n"
+        f"Title: {assessment.get('title', '')}\n"
+        f"Weak Topics: {_format_topics(assessment.get('weak_topics'))}\n"
+        f"Strong Topics: {_format_topics(assessment.get('strong_topics'))}"
+    )
+
+
 _GUARDRAIL_FIELD_MAP = {
     "response": "response",
     "language": "language",
@@ -252,12 +342,90 @@ async def check_guardrails(query: str, lms_name: str = "LMS") -> dict:
     }
 
 
-async def generate_rag_response(
+def _extract_completion_usage(obj: object) -> tuple[int, int]:
+    """Extract (prompt_tokens, completion_tokens) from Groq completion or stream chunk."""
+    usage = getattr(obj, "usage", None)
+    if usage is None:
+        x_groq = getattr(obj, "x_groq", None)
+        usage = getattr(x_groq, "usage", None) if x_groq is not None else None
+    if usage is None:
+        return 0, 0
+    return int(getattr(usage, "prompt_tokens", 0) or 0), int(getattr(usage, "completion_tokens", 0) or 0)
+
+
+def _pending_citation_holdback(text: str) -> int:
+    """Return trailing char count to buffer so partial `Sources:` or `[Source-N]` markers do not flash mid-stream."""
+    last_nl = text.rfind("\n")
+    tail = text[last_nl + 1:]
+    stripped = tail.lstrip().lower()
+    if stripped:
+        for prefix in ("sources:", "used sources:", "source:"):
+            if stripped.startswith(prefix) or prefix.startswith(stripped):
+                return len(text) - (last_nl + 1)
+    bracket_idx = tail.rfind("[")
+    if bracket_idx != -1:
+        after_bracket = tail[bracket_idx:].lower()
+        if after_bracket.startswith("[source") or "[source-".startswith(after_bracket):
+            return len(tail) - bracket_idx
+    return 0
+
+
+def _build_curated_node_fallback_hits(roadmap_id: str | None, node_id: str | None) -> tuple[list[dict], dict | None]:
+    """Return synthetic grounded hit and metadata filter from a roadmap node when ChromaDB has no matching chunks."""
+    if not roadmap_id or not node_id:
+        return [], None
+    try:
+        from .roadmap_service import _store
+
+        roadmap = _store.get_roadmap(roadmap_id)
+        if not roadmap:
+            return [], None
+        node = next((n for n in (roadmap.get("nodes") or []) if n.get("id") == node_id), None)
+        if not node:
+            return [], None
+        node_filter = node.get("metadata_filter") or None
+        ext_links = node.get("external_links") or []
+        yt_videos = node.get("youtube_videos") or []
+        first_url = ""
+        if ext_links:
+            first_url = ext_links[0].get("url", "")
+        elif yt_videos:
+            first_url = yt_videos[0].get("url", "")
+
+        summary_lines = [
+            f"Course: {roadmap.get('title', '')}",
+            f"Topic: {node.get('title', '')} ({node.get('category', '')})",
+            f"Overview: {node.get('description', '')}",
+        ]
+        if yt_videos:
+            summary_lines.append("Recommended Videos: " + "; ".join(v.get("title", "") for v in yt_videos if v.get("title")))
+        if ext_links:
+            summary_lines.append("Reference Links: " + "; ".join(f"{l.get('title', '')}" for l in ext_links if l.get("title")))
+
+        hit = {
+            "title": roadmap.get("title", "Course Curriculum"),
+            "chapter": node.get("category", ""),
+            "heading": node.get("title", ""),
+            "content": "\n".join(summary_lines),
+            "source_url": first_url,
+        }
+        return [hit], node_filter
+    except Exception as exc:
+        logger.warning(f"Curated node fallback lookup skipped: {exc}")
+        return [], None
+
+
+async def _prepare_rag_prompt(
     query: str,
     language: str = "English",
     lms_name: str | None = None,
+    user_id: str | int | None = None,
+    roadmap_id: str | None = None,
+    node_id: str | None = None,
+    tutor_mode: str = "qa",
+    filters: dict | None = None,
 ) -> dict:
-    """Validate input with guardrails, run hybrid retrieval, generate LLM answer, and return sources and token usage."""
+    """Run guardrails, hybrid retrieval, and prompt formatting; return either an early_result or prompt state."""
     try:
         raw_client = str(lms_config.get("client") or "").strip()
         resolved_lms_name = lms_name or os.getenv("LMS_NAME") or ("" if "{lms_name}" in raw_client else raw_client) or "LMS"
@@ -282,12 +450,19 @@ async def generate_rag_response(
                 "guardrail_triggered": True,
             }
 
-        guard = await check_guardrails(query=query, lms_name=resolved_lms_name)
+        guard_task = check_guardrails(query=query, lms_name=resolved_lms_name)
+        assessment_task = (
+            asyncio.to_thread(get_latest_student_assessment, user_id)
+            if _build_user_id_candidates(user_id)
+            else asyncio.sleep(0, result=None)
+        )
+        guard, assessment = await asyncio.gather(guard_task, assessment_task)
         guard_in = guard["input_tokens"]
         guard_out = guard["output_tokens"]
         detected_lang = guard["language"] or language
         requested_lang = guard["requested_language"] or "None"
         guard_reply = guard["response"].strip()
+        resolved_course_id = assessment.get("course_id") if assessment else None
 
         if detected_lang.strip().lower() in CONSTANT.UNIDENTIFIED_LANGUAGES:
             return {
@@ -332,9 +507,25 @@ async def generate_rag_response(
             }
 
         effective_prompt = guard["translated_content"] or query
+        student_context = _format_assessment_context(assessment)
+        curated_hits, node_filter = _build_curated_node_fallback_hits(roadmap_id, node_id)
+        active_filters = dict(filters or node_filter or {})
+        if course_slug and "course_slug" not in active_filters:
+            active_filters["course_slug"] = course_slug
+
+        tutor_instruction = ""
+        if tutor_mode and tutor_mode != "qa":
+            tutor_instruction = str(tutor_mode_instructions.get(tutor_mode) or "").strip()
+
+        query_parts = [effective_prompt]
+        if tutor_instruction:
+            query_parts.append(f"Tutor Mode ({tutor_mode}): {tutor_instruction}")
+        if student_context:
+            query_parts.append(student_context)
+        combined_query = "\n\n".join(query_parts)
         target_language = requested_lang if requested_lang.lower() != "none" else detected_lang
 
-        logger.info(f"Running hybrid search for query: {effective_prompt}")
+        logger.info(f"Running hybrid search for query: {combined_query}")
 
         active_retriever = get_retriever()
         hybrid_search = getattr(active_retriever, "hybrid_search", None)
@@ -342,10 +533,20 @@ async def generate_rag_response(
         if not callable(hybrid_search):
             raise AttributeError("Retriever does not have hybrid_search method")
 
-        if asyncio.iscoroutinefunction(hybrid_search):
-            search_results = await hybrid_search(query=effective_prompt)
-        else:
-            search_results = await asyncio.to_thread(hybrid_search, query=effective_prompt)
+        async def _run_search(search_filters: dict | None):
+            if asyncio.iscoroutinefunction(hybrid_search):
+                return await hybrid_search(query=combined_query, filters=search_filters)
+            return await asyncio.to_thread(hybrid_search, query=combined_query, filters=search_filters)
+
+        search_results = await _run_search(active_filters or None)
+        if not search_results and course_slug and len(active_filters) > 1:
+            logger.info("Node+course filtered search empty; retrying course-wide search.")
+            search_results = await _run_search({"course_slug": course_slug})
+        if not search_results and active_filters:
+            logger.info("Filtered hybrid search returned no results; falling back to unfiltered search.")
+            search_results = await _run_search(None)
+        if not search_results and curated_hits:
+            search_results = curated_hits
 
         empty_msg = "The exact information you are looking for is not available at the moment."
 
@@ -407,7 +608,7 @@ async def generate_rag_response(
             str,
             {
                 "context": formatted_context,
-                "user_prompt": effective_prompt,
+                "user_prompt": combined_query,
                 "lms_name": resolved_lms_name,
                 "language": target_language,
             },
@@ -417,15 +618,56 @@ async def generate_rag_response(
 
         logger.info("RAG prompt formatted successfully")
 
-        temperature, max_tokens, top_p = _parse_model_config(lms_config.get("model_config"))
-        client = get_groq_client()
+        temperature, _, top_p = _parse_model_config(lms_config.get("model_config"))
+        return {
+            "final_prompt": final_prompt,
+            "source_map": source_map,
+            "guard_in": guard_in,
+            "guard_out": guard_out,
+            "target_language": target_language,
+            "temperature": temperature,
+            "top_p": top_p,
+            "course_id": resolved_course_id,
+        }
 
+    except Exception as e:
+        logger.exception(f"Error in _prepare_rag_prompt: {str(e)}")
+        raise
+
+
+async def generate_rag_response(
+    query: str,
+    language: str = "English",
+    lms_name: str | None = None,
+    user_id: str | int | None = None,
+    roadmap_id: str | None = None,
+    node_id: str | None = None,
+    course_slug: str | None = None,
+    tutor_mode: str = "qa",
+    filters: dict | None = None,
+) -> dict:
+    """Validate input with guardrails, run hybrid retrieval, generate LLM answer, and return sources and token usage."""
+    try:
+        prepared = await _prepare_rag_prompt(
+            query=query,
+            language=language,
+            lms_name=lms_name,
+            user_id=user_id,
+            roadmap_id=roadmap_id,
+            node_id=node_id,
+            course_slug=course_slug,
+            tutor_mode=tutor_mode,
+            filters=filters,
+        )
+        if "answer" in prepared:
+            return prepared
+
+        client = get_groq_client()
         chat_completion = await client.chat.completions.create(
-            messages=[{"role": "user", "content": final_prompt}],
+            messages=[{"role": "user", "content": prepared["final_prompt"]}],
             model=os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"),
-            temperature=temperature,
-            # max_tokens=max_tokens,
-            top_p=top_p,
+            temperature=prepared["temperature"],
+            top_p=prepared["top_p"],
             timeout=30.0,
             stream=False,
         )
@@ -434,25 +676,117 @@ async def generate_rag_response(
             raise ValueError("Empty response")
 
         full_generated_text = (chat_completion.choices[0].message.content or "").strip()
-
         if not full_generated_text:
             raise ValueError("Empty response")
 
-        used_sources = _extract_used_sources(full_generated_text, source_map)
+        used_sources = _extract_used_sources(full_generated_text, prepared["source_map"])
         clean_answer = _clean_answer_text(full_generated_text) or full_generated_text
-        usage = getattr(chat_completion, "usage", None)
-        input_tokens = guard_in + int(getattr(usage, "prompt_tokens", 0) or 0)
-        output_tokens = guard_out + int(getattr(usage, "completion_tokens", 0) or 0)
+        rag_in, rag_out = _extract_completion_usage(chat_completion)
 
         return {
             "answer": clean_answer,
             "sources": used_sources,
-            "input_tokens": input_tokens,
-            "output_tokens": output_tokens,
-            "language": target_language,
+            "input_tokens": prepared["guard_in"] + rag_in,
+            "output_tokens": prepared["guard_out"] + rag_out,
+            "language": prepared["target_language"],
             "guardrail_triggered": False,
+            "course_id": prepared.get("course_id"),
         }
 
     except Exception as e:
         logger.exception(f"Error in generate_rag_response: {str(e)}")
+        raise
+
+
+async def stream_rag_response(
+    query: str,
+    language: str = "English",
+    lms_name: str | None = None,
+    user_id: str | int | None = None,
+    roadmap_id: str | None = None,
+    node_id: str | None = None,
+    course_slug: str | None = None,
+    tutor_mode: str = "qa",
+    filters: dict | None = None,
+):
+    """Stream RAG tokens incrementally as events while suppressing trailing citation markers until finalization."""
+    try:
+        yield {"type": "status", "message": "Checking guardrails & searching knowledge base..."}
+        prepared = await _prepare_rag_prompt(
+            query=query,
+            language=language,
+            lms_name=lms_name,
+            user_id=user_id,
+            roadmap_id=roadmap_id,
+            node_id=node_id,
+            course_slug=course_slug,
+            tutor_mode=tutor_mode,
+            filters=filters,
+        )
+        if "answer" in prepared:
+            if prepared.get("answer"):
+                yield {"type": "token", "delta": prepared["answer"]}
+            yield {"type": "complete", "result": prepared}
+            return
+
+        yield {"type": "status", "message": "Generating response..."}
+        client = get_groq_client()
+        stream = await client.chat.completions.create(
+            messages=[{"role": "user", "content": prepared["final_prompt"]}],
+            model=os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"),
+            temperature=prepared["temperature"],
+            top_p=prepared["top_p"],
+            timeout=60.0,
+            stream=True,
+        )
+
+        full_generated_text = ""
+        emitted_len = 0
+        rag_in = 0
+        rag_out = 0
+
+        async for chunk in stream:
+            c_in, c_out = _extract_completion_usage(chunk)
+            if c_in:
+                rag_in = c_in
+            if c_out:
+                rag_out = c_out
+
+            choices = getattr(chunk, "choices", None) or []
+            if not choices:
+                continue
+            delta_obj = getattr(choices[0], "delta", None)
+            delta = getattr(delta_obj, "content", None) if delta_obj is not None else None
+            if not delta:
+                continue
+
+            full_generated_text += delta
+            holdback = _pending_citation_holdback(full_generated_text)
+            safe_end = max(emitted_len, len(full_generated_text) - holdback)
+            if safe_end > emitted_len:
+                yield {"type": "token", "delta": full_generated_text[emitted_len:safe_end]}
+                emitted_len = safe_end
+
+        full_stripped = full_generated_text.strip()
+        if not full_stripped:
+            raise ValueError("Empty response")
+
+        used_sources = _extract_used_sources(full_stripped, prepared["source_map"])
+        clean_answer = _clean_answer_text(full_stripped) or full_stripped
+
+        yield {
+            "type": "complete",
+            "result": {
+                "answer": clean_answer,
+                "sources": used_sources,
+                "input_tokens": prepared["guard_in"] + rag_in,
+                "output_tokens": prepared["guard_out"] + rag_out,
+                "language": prepared["target_language"],
+                "guardrail_triggered": False,
+                "course_id": prepared.get("course_id"),
+            },
+        }
+
+    except Exception as e:
+        logger.exception(f"Error in stream_rag_response: {str(e)}")
         raise
