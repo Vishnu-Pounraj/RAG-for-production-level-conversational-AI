@@ -48,7 +48,7 @@ def mongodb_conn(collection_name: str | None = None, db_name: str | None = None)
         return None
     try:
         if _mongo_client is None:
-            mongo_uri = os.getenv("MONGO_URI", "mongodb://localhost:27017/")
+            mongo_uri = os.getenv("MONGO_URI", "mongodb://admin:Admin%401234@localhost:27017/?authSource=admin")
             timeout_ms = int(os.getenv("MONGO_TIMEOUT_MS", "500"))
             _mongo_client = MongoClient(mongo_uri, serverSelectionTimeoutMS=timeout_ms)
             _mongo_client.admin.command("ping")

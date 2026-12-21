@@ -1,62 +1,54 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LMS RAG Assistant · Learning Hub</title>
-  <link
-    rel="icon"
-    type="image/svg+xml"
-    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2300f5d4'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='system-ui,sans-serif' font-size='12' font-weight='800' fill='%2304101f'%3ERAG%3C/text%3E%3C/svg%3E"
-  />
+  <title>LMS Gateway · Learning Hub</title>
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230ea5e9'/%3E%3Ccircle cx='25' cy='7' r='4' fill='%23f97316'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='system-ui,sans-serif' font-size='11' font-weight='800' fill='%23ffffff'%3ERAG%3C/text%3E%3C/svg%3E" />
   <script>
     (function () {
       try {
         var t = localStorage.getItem("lms_rag_theme_v1");
-        document.documentElement.setAttribute("data-theme", t === "light" ? "light" : "dark");
+        document.documentElement.setAttribute("data-theme", t === "dark" ? "dark" : "light");
       } catch (e) {
-        document.documentElement.setAttribute("data-theme", "dark");
+        document.documentElement.setAttribute("data-theme", "light");
       }
     })();
   </script>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
+
 <body>
   <div class="app-shell">
     <!-- SLIM 56px TOP BAR -->
     <header class="topbar">
       <div class="topbar-left">
-        <div class="brand-mark" aria-hidden="true">RAG</div>
+        <div class="brand-mark" aria-hidden="true">GWSS</div>
         <div class="course-identity">
           <div class="course-title-row">
             <h1 id="chatTitle">Learning Hub</h1>
-            <span class="health-pill" id="healthPill" title="Backend API status">
+            <span class="health-pill is-compact" id="healthPill" title="Backend API status">
               <span class="dot" id="healthDot"></span>
-              <span id="healthText">Checking...</span>
+              <span class="health-label" id="healthText">Checking...</span>
             </span>
           </div>
-          <p class="session-meta" id="sessionMeta"></p>
+          <p class="session-meta" id="sessionMeta" hidden></p>
         </div>
-      </div>
-
-      <div class="mode-switcher" role="tablist" aria-label="Workspace mode">
-        <button class="mode-tab active" id="tabLearningHub" type="button" role="tab" aria-selected="true" data-mode="hub">
-          Learning Hub
-        </button>
-        <button class="mode-tab" id="tabFullChat" type="button" role="tab" aria-selected="false" data-mode="chat">
-          Full KB Chat
-        </button>
       </div>
 
       <div class="topbar-right">
         <span class="course-progress-pill" id="courseProgressPct" title="Course completion">0%</span>
-        <button class="btn btn-secondary btn-sm theme-toggle-btn" id="themeToggleBtn" type="button" aria-label="Toggle light or dark theme" title="Switch Light / Dark Neon theme">
-          <span id="themeIcon" aria-hidden="true">☀</span>
-          <span id="themeLabel">Light</span>
+        <button class="btn btn-secondary btn-sm theme-toggle-btn" id="themeToggleBtn" type="button"
+          aria-label="Toggle light or dark theme" title="Switch Light / Dark theme">
+          <span id="themeIcon" aria-hidden="true">☾</span>
+          <span id="themeLabel">Dark</span>
         </button>
         <button class="btn btn-secondary btn-sm" id="switchCourseBtn" type="button">Switch Course</button>
-        <button class="btn btn-secondary btn-sm" id="openKbDrawerBtn" type="button">Manage KB</button>
-        <span class="user-badge" id="userBadge">student_001</span>
+        <button class="btn btn-secondary btn-sm" id="openKbDrawerBtn" type="button" hidden>Manage KB</button>
+        <button class="user-badge" id="userBadge" type="button"
+          title="Switch user or sign in as Admin">student_001</button>
       </div>
     </header>
 
@@ -72,6 +64,21 @@
       <!-- 1. LEFT RAIL: CLEAN TIMELINE STEPPER ROADMAP -->
       <aside class="roadmap-panel" id="roadmapPanel" data-pane="roadmap">
         <div class="roadmap-panel-header">
+          <button class="mindmap-launch-btn" id="openMindMapBtn" type="button"
+            title="Open interactive graphical Mind-Map">
+            <span class="mindmap-launch-copy">
+              <strong>Open Graphical Roadmap ↗</strong>
+              <small>Full Mind-Map &amp; all subtopics</small>
+            </span>
+            <svg class="mindmap-launch-icon" viewBox="0 0 36 28" aria-hidden="true">
+              <path d="M5 14 C12 14, 12 6, 19 6 M5 14 L19 14 M5 14 C12 14, 12 22, 19 22" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              <circle cx="5" cy="14" r="3" fill="currentColor" />
+              <rect x="19" y="3" width="13" height="6" rx="3" fill="currentColor" opacity="0.9" />
+              <rect x="19" y="11" width="13" height="6" rx="3" fill="currentColor" />
+              <rect x="19" y="19" width="13" height="6" rx="3" fill="currentColor" opacity="0.82" />
+            </svg>
+          </button>
           <div class="roadmap-header-top">
             <div>
               <div class="panel-kicker">Learning Path</div>
@@ -99,6 +106,7 @@
                 <span class="topic-kicker" id="activeNodeCategory">Topic</span>
                 <span class="crumb-sep" aria-hidden="true">·</span>
                 <span class="course-sub" id="courseSubtitle">Select a course to begin</span>
+                <span class="subtopic-active-pill" id="activeSubtopicPill" hidden></span>
               </div>
               <h2 id="activeNodeTitle">Choose a topic from the roadmap</h2>
               <p class="topic-desc" id="activeNodeDesc"></p>
@@ -114,32 +122,48 @@
             </div>
           </div>
 
-          <!-- Assessment Weak Topic Alert (hidden when empty) -->
+          <!-- Assessment Mastery & Focus Banner (hidden when empty) -->
           <div class="assessment-alert" id="assessmentAlert" hidden>
-            <span id="assessmentAlertText"></span>
+            <div class="assessment-alert-main">
+              <div class="assessment-alert-copy" id="assessmentAlertText"></div>
+              <div class="weak-topic-chips" id="weakTopicChips" hidden></div>
+            </div>
             <button class="alert-action" id="practiceWeakBtn" type="button">Practice 3 MCQs</button>
           </div>
 
           <!-- Video Stage -->
-          <div class="video-stage" id="videoStage">
-            <div class="video-placeholder" id="videoPlaceholder">
-              Select a topic on the left roadmap to load its tutorial video and resources.
+          <div class="video-section">
+            <div class="video-toolbar">
+              <span class="panel-kicker">Lesson Video</span>
+              <button class="btn btn-ghost btn-xs" id="toggleVideoBtn" type="button"
+                aria-expanded="true">Minimize</button>
+            </div>
+            <div class="video-stage is-compact" id="videoStage">
+              <div class="video-placeholder" id="videoPlaceholder">
+                Select a topic on the left roadmap to load its tutorial video and resources.
+              </div>
             </div>
           </div>
 
           <!-- Tabbed Grounded Summary & Course Files -->
           <div class="notes-card">
             <div class="notes-tabs" role="tablist" aria-label="Lesson materials">
-              <button class="notes-tab active" id="notesTabSummary" type="button" role="tab" aria-selected="true" data-notes-tab="summary">
+              <button class="notes-tab active" id="notesTabSummary" type="button" role="tab" aria-selected="true"
+                data-notes-tab="summary">
                 Summary &amp; Overview
               </button>
-              <button class="notes-tab" id="notesTabFiles" type="button" role="tab" aria-selected="false" data-notes-tab="files">
+              <button class="notes-tab" id="notesTabFiles" type="button" role="tab" aria-selected="false"
+                data-notes-tab="files">
                 Files &amp; Links <span class="tab-count" id="resourcesCountBadge">0</span>
               </button>
             </div>
 
             <div class="notes-panel" id="notesSummaryPanel">
               <p class="course-overview" id="courseOverview"></p>
+              <div class="grounded-box" id="lessonSubtopicsBox" hidden>
+                <div class="grounded-label">Topic Subtopics (Click to focus · Check to complete)</div>
+                <div class="lesson-subtopics-grid" id="lessonSubtopicsGrid"></div>
+              </div>
               <div class="grounded-box" id="groundedSummaryBox" hidden>
                 <div class="grounded-label">Grounded Course Notes</div>
                 <p id="groundedSummaryText"></p>
@@ -164,14 +188,28 @@
       <!-- 3. RIGHT RAIL: FULL-HEIGHT DOCKED AI TUTOR CHAT -->
       <aside class="tutor-rail" id="hubChatCard" data-pane="tutor">
         <div class="tutor-header">
-          <div class="tutor-header-info">
+          <div class="tutor-header-top">
             <div class="tutor-title-row">
+              <span class="tutor-orb" aria-hidden="true"></span>
               <h3>AI Tutor</h3>
-              <select class="session-select" id="hubSessionSelect" aria-label="Switch conversation"></select>
             </div>
-            <span class="tutor-scope" id="tutorScopeLabel">Scoped to active topic</span>
+            <div class="tutor-header-actions">
+              <button class="btn btn-secondary btn-xs" id="clearChatBtn" type="button"
+                title="Clear messages in this chat">Clear</button>
+              <button class="btn btn-secondary btn-xs" id="clearAllChatsBtn" type="button"
+                title="Clear all chat tabs">Clear All</button>
+              <button class="btn btn-secondary btn-xs" id="newChatBtn" type="button" title="Start a new chat tab">+
+                New</button>
+            </div>
           </div>
-          <button class="btn btn-secondary btn-xs" id="newChatBtn" type="button">+ New</button>
+          <div class="tutor-header-sub">
+            <span class="tutor-scope" id="tutorScopeLabel">Scoped to active topic</span>
+            <div class="tutor-session-wrap">
+              <select class="session-select" id="hubSessionSelect" aria-label="Switch conversation"></select>
+              <button class="btn btn-ghost btn-xs tutor-del-tab-btn" id="deleteChatTabBtn" type="button"
+                title="Delete active chat tab" aria-label="Delete active chat tab">×</button>
+            </div>
+          </div>
         </div>
 
         <div class="hub-messages thin-scroll" id="hubMessages"></div>
@@ -183,14 +221,8 @@
             <button class="chip tutor-action-chip" type="button" data-tutor-mode="quiz">Quiz Me</button>
           </div>
           <form class="composer hub-composer" id="hubChatForm">
-            <textarea
-              id="hubQueryInput"
-              rows="1"
-              minlength="2"
-              maxlength="500"
-              placeholder="Ask a question about this topic..."
-              required
-            ></textarea>
+            <textarea id="hubQueryInput" rows="1" minlength="2" maxlength="500"
+              placeholder="Ask a question about this topic..." required></textarea>
             <div class="composer-actions">
               <span class="char-count" id="hubCharCount">0 / 500</span>
               <div class="composer-buttons">
@@ -202,57 +234,6 @@
         </div>
       </aside>
     </section>
-
-    <!-- FULL KB CHAT VIEW (Left Conversation Rail + Clean Centered Reading Column) -->
-    <section class="full-chat-layout" id="fullChatView" hidden>
-      <aside class="chat-history-rail" id="chatHistoryRail">
-        <div class="history-rail-top">
-          <button class="btn btn-primary full-width" id="fullNewChatBtn" type="button">+ New Conversation</button>
-          <button class="btn btn-ghost btn-sm history-close-btn" id="closeHistoryBtn" type="button" aria-label="Close history">✕</button>
-        </div>
-        <div class="panel-kicker history-label">Conversations</div>
-        <ul class="session-list thin-scroll" id="sessionList"></ul>
-      </aside>
-
-      <div class="full-chat-main">
-        <div class="full-chat-mobile-bar">
-          <button class="btn btn-secondary btn-xs" id="toggleHistoryBtn" type="button">History</button>
-          <span class="full-chat-session-title" id="fullChatSessionTitle">New Conversation</span>
-        </div>
-
-        <section class="messages thin-scroll" id="messages">
-          <div class="empty-state" id="emptyState">
-            <h3>Ask across your LMS Knowledge Base</h3>
-            <p>Queries run through guardrails, hybrid ChromaDB + BM25 search, and CrossEncoder reranking with clickable citations.</p>
-            <div class="starter-chips">
-              <button class="chip" type="button" data-query="What is FastAPI?">What is FastAPI?</button>
-              <button class="chip" type="button" data-query="What are the key features of FastAPI?">Key features of FastAPI</button>
-              <button class="chip" type="button" data-query="How do I install FastAPI and Uvicorn?">How to install FastAPI?</button>
-            </div>
-          </div>
-        </section>
-
-        <footer class="composer-wrap">
-          <form class="composer" id="chatForm">
-            <textarea
-              id="queryInput"
-              rows="1"
-              minlength="2"
-              maxlength="500"
-              placeholder="Ask a question across all indexed courses (2–500 characters)..."
-              required
-            ></textarea>
-            <div class="composer-actions">
-              <span class="char-count" id="charCount">0 / 500</span>
-              <div class="composer-buttons">
-                <button class="btn btn-danger btn-sm" id="stopBtn" type="button" hidden>Stop</button>
-                <button class="btn btn-primary btn-sm" id="sendBtn" type="submit">Send</button>
-              </div>
-            </div>
-          </form>
-        </footer>
-      </div>
-    </section>
   </div>
 
   <!-- SLIDE-OVER DRAWER: KNOWLEDGE BASE & REQUEST SETTINGS -->
@@ -261,7 +242,8 @@
       <div class="drawer-header">
         <div>
           <h2 id="kbDrawerTitle">Knowledge Base &amp; Settings</h2>
-          <p class="drawer-sub">Upload course files to S3, index ChromaDB, generate roadmaps, and configure API settings.</p>
+          <p class="drawer-sub">Upload course files to S3, index ChromaDB, generate roadmaps, and configure API
+            settings.</p>
         </div>
         <button class="btn btn-ghost btn-sm" id="closeKbDrawerBtn" type="button">Close</button>
       </div>
@@ -269,7 +251,8 @@
       <section class="drawer-section">
         <div class="panel-kicker">Upload Course Material</div>
         <form id="uploadForm" class="kb-card">
-          <input type="text" id="uploadCourseName" class="kb-input" placeholder="Course name (optional, e.g. R Programming)" />
+          <input type="text" id="uploadCourseName" class="kb-input"
+            placeholder="Course name (optional, e.g. R Programming)" />
           <label class="file-drop" for="fileInput" id="fileDropLabel">
             <input type="file" id="fileInput" accept=".pdf,.docx,.ppt,.pptx,.xlsx,.txt" hidden />
             <span id="fileNameDisplay">Choose .pdf, .docx, .pptx, .xlsx, or .txt</span>
@@ -331,40 +314,80 @@
   <!-- LOGIN & ONBOARDING MODAL -->
   <div class="modal-backdrop" id="onboardingModal" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
+      <div class="modal-stepper" id="modalStepper" aria-label="Onboarding steps">
+        <div class="stepper-item active" data-step="login">
+          <span class="stepper-num">1</span>
+          <span>Sign In</span>
+        </div>
+        <span class="stepper-line" aria-hidden="true"></span>
+        <div class="stepper-item" data-step="course">
+          <span class="stepper-num">2</span>
+          <span>Course &amp; Level</span>
+        </div>
+        <span class="stepper-line" aria-hidden="true"></span>
+        <div class="stepper-item" data-step="assessment">
+          <span class="stepper-num">3</span>
+          <span>Take Assessment</span>
+        </div>
+      </div>
+
       <div class="modal-step" id="loginStep">
-        <span class="modal-badge">Step 1 · Student Login</span>
+        <span class="modal-badge" id="loginBadge">Step 1 · Student Login</span>
         <h2 id="onboardingTitle">Welcome to AI LMS Learning Hub</h2>
-        <p class="modal-sub">Sign in with your Student ID to load your saved roadmap, assessment insights, and chat history.</p>
+        <p class="modal-sub" id="loginSubtitle">Sign in with your Student ID to load your saved roadmap, assessment
+          insights, and chat history.</p>
         <form id="loginForm" class="modal-form">
           <label>
-            <span>Student / User ID</span>
-            <input type="text" id="loginUserId" placeholder="student_001" required />
+            <span id="loginIdLabel">Student / User ID</span>
+            <input type="text" id="loginUserId" placeholder="student_001" autocomplete="username" required />
           </label>
           <label>
             <span>Your Name (optional)</span>
-            <input type="text" id="loginUserName" placeholder="Alex" />
+            <input type="text" id="loginUserName" placeholder="Alex" autocomplete="name" />
           </label>
-          <button class="btn btn-primary full-width" id="loginSubmitBtn" type="submit">Continue →</button>
+          <label id="adminKeyRow" hidden>
+            <span>Admin Passcode (if configured)</span>
+            <input type="password" id="loginAdminKey" placeholder="Enter admin passcode"
+              autocomplete="current-password" />
+          </label>
+          <div class="modal-actions">
+            <button class="btn btn-ghost" id="closeLoginBtn" type="button" hidden>Cancel</button>
+            <button class="btn btn-primary full-width" id="loginSubmitBtn" type="submit">Continue →</button>
+          </div>
+          <div class="kb-status" id="loginStatus" role="status" aria-live="polite"></div>
         </form>
       </div>
 
       <div class="modal-step" id="courseQuestionStep" hidden>
         <span class="modal-badge">Step 2 · Personalize Your Learning Path</span>
         <h2>What do you want to learn?</h2>
-        <p class="modal-sub">Pick a suggested course below or enter a topic from your uploaded course materials.</p>
+        <p class="modal-sub">Select one of the available courses below to build your personalized assessment and roadmap.</p>
         <form id="onboardingForm" class="modal-form">
           <label>
-            <span>Course or Topic</span>
-            <input type="text" id="courseSearchInput" placeholder="e.g., R Programming, FastAPI, Python..." required />
+            <span>Available Courses</span>
+            <input type="text" id="courseSearchInput" placeholder="Filter or pick an available course..." autocomplete="off" required />
           </label>
           <div class="suggestion-chips" id="courseSuggestionChips"></div>
 
           <div class="skill-row">
-            <span>Skill Level</span>
+            <span>Your Knowledge Level</span>
             <div class="skill-pills" id="skillLevelPills">
-              <button class="chip skill-pill active" type="button" data-level="beginner">Beginner</button>
-              <button class="chip skill-pill" type="button" data-level="intermediate">Intermediate</button>
-              <button class="chip skill-pill" type="button" data-level="advanced">Advanced</button>
+              <button class="chip skill-pill active" type="button" data-level="zero">
+                <strong>0 to Beginner</strong>
+                <small>Starting from scratch</small>
+              </button>
+              <button class="chip skill-pill" type="button" data-level="beginner">
+                <strong>Beginner to Intermediate</strong>
+                <small>Know core basics</small>
+              </button>
+              <button class="chip skill-pill" type="button" data-level="intermediate">
+                <strong>Intermediate to Professional</strong>
+                <small>Applied builder</small>
+              </button>
+              <button class="chip skill-pill" type="button" data-level="professional">
+                <strong>Professional Mastery</strong>
+                <small>Architecture &amp; scale</small>
+              </button>
             </div>
           </div>
 
@@ -375,14 +398,93 @@
 
           <div class="modal-actions">
             <button class="btn btn-ghost" id="closeOnboardingBtn" type="button" hidden>Cancel</button>
-            <button class="btn btn-primary full-width" id="onboardingSubmitBtn" type="submit">Start Learning Path →</button>
+            <button class="btn btn-primary full-width" id="onboardingSubmitBtn" type="submit">Start 5-Question
+              Assessment →</button>
           </div>
           <div class="kb-status" id="onboardingStatus"></div>
         </form>
+      </div>
+
+      <div class="modal-step" id="assessmentStep" hidden>
+        <div class="assessment-modal-head">
+          <span class="modal-badge">Step 3 · 5-Question Diagnostic</span>
+          <span class="quiz-counter" id="assessmentProgressText">0 / 5 answered</span>
+        </div>
+        <h2 id="assessmentTitle">Quick Knowledge Check</h2>
+        <p class="modal-sub" id="assessmentSub">Answer these 5 questions so we can tailor your learning roadmap and AI
+          Tutor to your current level.</p>
+        <div class="progress-track" style="margin-bottom: 14px;">
+          <div class="progress-fill" id="assessmentProgressFill" style="width: 0%"></div>
+        </div>
+        <form id="assessmentForm" class="modal-form">
+          <div class="quiz-list thin-scroll" id="assessmentQuestionsBox"></div>
+          <div class="modal-actions">
+            <button class="btn btn-ghost" id="assessmentBackBtn" type="button">← Back</button>
+            <button class="btn btn-primary full-width" id="assessmentSubmitBtn" type="submit">Submit &amp; Build My
+              Roadmap →</button>
+          </div>
+          <div class="kb-status" id="assessmentStatus" role="status" aria-live="polite"></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE GRAPHICAL MIND-MAP OVERLAY -->
+  <div class="mindmap-modal" id="mindMapModal" hidden role="dialog" aria-modal="true" aria-labelledby="mindMapTitle">
+    <div class="mindmap-topbar">
+      <div class="mindmap-topbar-left">
+        <button class="btn btn-secondary btn-sm" id="closeMindMapBtn" type="button">← Back to Video &amp; Tutor</button>
+        <div class="mindmap-title-wrap">
+          <h2 id="mindMapTitle">Course Mind-Map</h2>
+          <span class="course-progress-pill" id="mindMapProgressPill">0 / 0 subtopics</span>
+        </div>
+      </div>
+      <div class="mindmap-topbar-right">
+        <label class="filter-chip" title="Highlight only Needs Review topics">
+          <input type="checkbox" id="mindMapWeakFilter" />
+          <span>Needs Review Only</span>
+        </label>
+        <button class="btn btn-secondary btn-sm theme-toggle-btn" id="mmThemeToggleBtn" type="button"
+          title="Toggle Light / Dark theme">
+          <span id="mmThemeIcon" aria-hidden="true">☾</span>
+          <span id="mmThemeLabel">Dark</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="mindmap-canvas-wrap" id="mindMapViewport">
+      <div class="mindmap-stage" id="mindMapStage">
+        <svg class="mindmap-edges-svg" id="mindMapEdgesSvg" aria-hidden="true"></svg>
+        <div class="mindmap-graph-columns" id="mindMapColumns"></div>
+      </div>
+
+      <div class="mindmap-controls-bar">
+        <div class="mindmap-minimap" id="mindMapMiniMap" aria-hidden="true">
+          <svg id="mindMapMiniSvg" viewBox="0 0 120 144"></svg>
+        </div>
+        <div class="mindmap-zoom-group" role="group" aria-label="Zoom controls">
+          <button class="btn btn-secondary btn-xs" id="mmZoomOutBtn" type="button" title="Zoom out">−</button>
+          <span class="mm-zoom-label" id="mmZoomLabel">100%</span>
+          <button class="btn btn-secondary btn-xs" id="mmZoomInBtn" type="button" title="Zoom in">+</button>
+          <button class="btn btn-secondary btn-xs" id="mmZoomFitBtn" type="button" title="Reset view">Fit</button>
+        </div>
+      </div>
+
+      <div class="mindmap-inspector" id="mindMapInspector" hidden>
+        <div class="mm-insp-meta">
+          <span class="topic-kicker" id="mmInspKicker">Selected</span>
+          <h3 id="mmInspTitle">Topic</h3>
+        </div>
+        <div class="mm-insp-actions">
+          <button class="btn btn-secondary btn-xs" id="mmToggleDoneBtn" type="button">Mark Done ✓</button>
+          <button class="btn btn-secondary btn-xs" id="mmAskTutorBtn" type="button">Ask AI Tutor</button>
+          <button class="btn btn-primary btn-xs" id="mmOpenLessonBtn" type="button">Open Video →</button>
+        </div>
       </div>
     </div>
   </div>
 
   <script src="/static/app.js"></script>
 </body>
+
 </html>

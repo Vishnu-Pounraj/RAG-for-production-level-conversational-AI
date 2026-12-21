@@ -6,7 +6,7 @@ import os
 import re
 import uuid
 from botocore.exceptions import NoCredentialsError
-from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile, status
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -16,6 +16,8 @@ from app import data_access as S3_FILE
 from app import get_chroma_client, mongodb_conn
 from app import roadmap_service as ROADMAP
 from app.models import (
+    AssessmentGenerateRequest,
+    AssessmentSubmitRequest,
     BatchRoadmapGenerateRequest,
     ChatRequest,
     ChatResponse,
@@ -60,13 +62,27 @@ async def home():
     }
 
 @app.get("/ui", include_in_schema=False)
+@app.get("/admin", include_in_schema=False)
 async def serve_frontend():
     index_path = os.path.join(FRONTEND_DIR, "index.html")
     if not os.path.isfile(index_path):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Frontend not found.")
     return FileResponse(index_path)
 
-@app.post("/upload-file", status_code=status.HTTP_201_CREATED)
+def _require_admin(
+    x_user_id: str | None = Header(default=None),
+    x_admin_key: str | None = Header(default=None),
+) -> str:
+    """Restrict Knowledge Base and roadmap administration endpoints to admin users."""
+    if not ROADMAP.is_admin_user(user_id=x_user_id, admin_key=x_admin_key):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin privileges required for Knowledge Base operations.",
+        )
+    return (x_user_id or "admin").strip()
+
+
+@app.post("/upload-file", status_code=status.HTTP_201_CREATED, dependencies=[Depends(_require_admin)])
 async def upload_file(
     file: UploadFile = File(...),
     course_name: str | None = Form(default=None),
@@ -114,7 +130,7 @@ async def upload_file(
     logger.exception("file upload failed")
     raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
-@app.post("/extract-file", status_code=status.HTTP_201_CREATED)
+@app.post("/extract-file", status_code=status.HTTP_201_CREATED, dependencies=[Depends(_require_admin)])
 async def extract_file(
     course_name: str | None = Query(default=None),
     auto_generate_roadmaps: bool = Query(default=False),
@@ -166,7 +182,7 @@ async def extract_file(
     raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
 
-@app.post("/upload-website", status_code=status.HTTP_201_CREATED)
+@app.post("/upload-website", status_code=status.HTTP_201_CREATED, dependencies=[Depends(_require_admin)])
 async def upload_website_scrape(
     url: HttpUrl,
     course_name: str | None = Query(default=None),
@@ -239,6 +255,7 @@ async def _finalize_and_log_chat(
     course_id: int | None = None,
     started_at: datetime | None = None,
     sources: list[dict] | None = None,
+    suggested_questions: list[str] | None = None,
 ) -> dict:
     """Generate history title on new sessions, persist audit record to MongoDB, and build response envelope."""
     history_title = ""
@@ -261,7 +278,6 @@ async def _finalize_and_log_chat(
     coerced_course_id = _coerce_int_id(course_id)
 
     update_data = {
-        "userId": coerced_user_id if coerced_user_id is not None else request.user_id,
         "courseId": coerced_course_id,
         "sessionId": session_id,
         "requestId": request_id,
@@ -285,8 +301,14 @@ async def _finalize_and_log_chat(
         "historyTitle": history_title,
         "createdAt": now,
     }
-
-    await asyncio.to_thread(save_chat_history, collection, update_data)
+    if coerced_user_id is not None:
+        update_data["userId"] = coerced_user_id
+        await asyncio.to_thread(save_chat_history, collection, update_data)
+    else:
+        logger.info(
+            "Skipping MongoDB chat history insert for non-numeric user_id '%s' (schema requires int/long userId).",
+            request.user_id,
+        )
     logger.info("Chat API END: %s", datetime.now(timezone.utc).isoformat())
 
     return {
@@ -294,6 +316,7 @@ async def _finalize_and_log_chat(
         "data": {
             "content": response_message,
             "source_file": sources or [],
+            "suggested_questions": suggested_questions or [],
             "response_id": response_id,
             "history_title": history_title or None,
             "input_tokens": total_input_tokens,
@@ -319,8 +342,10 @@ async def chat_endpoint(request: ChatRequest):
     guardrail_triggered = False
     course_id = None
     sources = []
+    suggested_questions = []
 
     try:
+        history_payload = [t.model_dump() for t in request.chat_history] if request.chat_history else None
         rag_result = await generate_rag_response(
             query=user_query,
             language=request.language,
@@ -328,9 +353,11 @@ async def chat_endpoint(request: ChatRequest):
             user_id=request.user_id,
             roadmap_id=request.roadmap_id,
             node_id=request.node_id,
+            subtopic=request.subtopic,
             course_slug=request.course_slug,
             tutor_mode=request.tutor_mode,
             filters=request.filters,
+            chat_history=history_payload,
         )
         response_message = rag_result.get("answer") or CONSTANT.ERROR_MESSAGE
         input_tokens = int(rag_result.get("input_tokens") or 0)
@@ -339,6 +366,7 @@ async def chat_endpoint(request: ChatRequest):
         guardrail_triggered = bool(rag_result.get("guardrail_triggered"))
         course_id = rag_result.get("course_id")
         sources = rag_result.get("sources") or []
+        suggested_questions = rag_result.get("suggested_questions") or []
     except Exception as e:
         logger.exception("Failed to generate chat response for query '%s': %s", user_query, e)
         status_code, response_message = _classify_chat_error(e)
@@ -360,6 +388,7 @@ async def chat_endpoint(request: ChatRequest):
         course_id=course_id,
         started_at=started_at,
         sources=sources,
+        suggested_questions=suggested_questions,
     )
     return JSONResponse(status_code=status_code, content=envelope)
 
@@ -382,10 +411,12 @@ async def chat_stream_endpoint(request: ChatRequest):
         guardrail_triggered = False
         course_id = None
         sources = []
+        suggested_questions = []
 
         yield f"data: {json.dumps({'type': 'meta', 'response_id': response_id, 'session_id': session_id})}\n\n"
 
         try:
+            history_payload = [t.model_dump() for t in request.chat_history] if request.chat_history else None
             async for event in stream_rag_response(
                 query=user_query,
                 language=request.language,
@@ -393,9 +424,11 @@ async def chat_stream_endpoint(request: ChatRequest):
                 user_id=request.user_id,
                 roadmap_id=request.roadmap_id,
                 node_id=request.node_id,
+                subtopic=request.subtopic,
                 course_slug=request.course_slug,
                 tutor_mode=request.tutor_mode,
                 filters=request.filters,
+                chat_history=history_payload,
             ):
                 if event["type"] in ("status", "token"):
                     yield f"data: {json.dumps(event)}\n\n"
@@ -408,6 +441,7 @@ async def chat_stream_endpoint(request: ChatRequest):
                     guardrail_triggered = bool(rag_result.get("guardrail_triggered"))
                     course_id = rag_result.get("course_id")
                     sources = rag_result.get("sources") or []
+                    suggested_questions = rag_result.get("suggested_questions") or []
         except Exception as e:
             logger.exception("Failed to stream chat response for query '%s': %s", user_query, e)
             status_code, response_message = _classify_chat_error(e)
@@ -429,6 +463,7 @@ async def chat_stream_endpoint(request: ChatRequest):
             course_id=course_id,
             started_at=started_at,
             sources=sources,
+            suggested_questions=suggested_questions,
         )
         event_type = "done" if status_code == CONSTANT.SUCCESS_CODE else "error"
         yield f"data: {json.dumps({'type': event_type, **envelope})}\n\n"
@@ -439,7 +474,7 @@ async def chat_stream_endpoint(request: ChatRequest):
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
 
-@app.delete("/delete-collection", status_code=status.HTTP_200_OK)
+@app.delete("/delete-collection", status_code=status.HTTP_200_OK, dependencies=[Depends(_require_admin)])
 def delete_chroma_collection():
     try:
         client = get_chroma_client()
@@ -465,8 +500,17 @@ def delete_chroma_collection():
 
 @app.post("/auth/login", status_code=status.HTTP_200_OK)
 async def auth_login(request: LoginRequest):
-    """Identify user and return onboarding state plus course suggestions."""
-    return await asyncio.to_thread(ROADMAP.login_user, request.user_id, request.name)
+    """Identify user, resolve admin/student role, and return onboarding state plus course suggestions."""
+    try:
+        return await asyncio.to_thread(
+            ROADMAP.login_user,
+            request.user_id,
+            request.name,
+            request.role,
+            request.admin_key,
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc))
 
 
 @app.get("/courses/suggestions", status_code=status.HTTP_200_OK)
@@ -479,16 +523,51 @@ async def course_suggestions(q: str = Query(default="", description="Optional co
 @app.post("/onboarding", status_code=status.HTTP_200_OK)
 async def save_onboarding(request: OnboardingRequest):
     """Store user learning preferences and return their active personalized roadmap."""
-    return await ROADMAP.complete_onboarding(
-        user_id=request.user_id,
-        selected_course=request.selected_course,
-        skill_level=request.skill_level,
-        learning_goal=request.learning_goal or "",
-        name=request.name,
-    )
+    try:
+        return await ROADMAP.complete_onboarding(
+            user_id=request.user_id,
+            selected_course=request.selected_course,
+            skill_level=request.skill_level,
+            learning_goal=request.learning_goal or "",
+            name=request.name,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
 
 
-@app.post("/roadmap/generate", status_code=status.HTTP_201_CREATED)
+@app.post("/assessment/generate", status_code=status.HTTP_200_OK)
+async def generate_assessment_endpoint(request: AssessmentGenerateRequest):
+    """Generate a 5-question level-calibrated diagnostic assessment for an available course."""
+    try:
+        return await ROADMAP.generate_diagnostic_assessment(
+            user_id=request.user_id,
+            course_title=request.course_title,
+            skill_level=request.skill_level,
+            learning_goal=request.learning_goal or "",
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+
+
+@app.post("/assessment/submit", status_code=status.HTTP_200_OK)
+async def submit_assessment_endpoint(request: AssessmentSubmitRequest):
+    """Grade diagnostic assessment, save score + course details, and build personalized roadmap."""
+    try:
+        return await ROADMAP.submit_diagnostic_assessment(
+            user_id=request.user_id,
+            assessment_id=request.assessment_id,
+            course_title=request.course_title,
+            skill_level=request.skill_level,
+            answers=request.answers,
+            learning_goal=request.learning_goal or "",
+            name=request.name,
+        )
+    except ValueError as exc:
+        code = status.HTTP_400_BAD_REQUEST if "not available" in str(exc).lower() else status.HTTP_404_NOT_FOUND
+        raise HTTPException(status_code=code, detail=str(exc))
+
+
+@app.post("/roadmap/generate", status_code=status.HTTP_201_CREATED, dependencies=[Depends(_require_admin)])
 async def generate_roadmap_endpoint(request: RoadmapGenerateRequest):
     """Generate and persist a roadmap graph from ChromaDB TOC metadata or LLM curriculum."""
     roadmap = await ROADMAP.generate_roadmap(
@@ -504,7 +583,7 @@ async def generate_roadmap_endpoint(request: RoadmapGenerateRequest):
     return {"status": "success", "roadmap": roadmap}
 
 
-@app.post("/roadmap/generate-all", status_code=status.HTTP_201_CREATED)
+@app.post("/roadmap/generate-all", status_code=status.HTTP_201_CREATED, dependencies=[Depends(_require_admin)])
 async def generate_all_roadmaps_endpoint(request: BatchRoadmapGenerateRequest):
     """Batch-generate roadmaps for every course in course_catalog and ChromaDB."""
     summary = await ROADMAP.generate_all_roadmaps(
@@ -515,7 +594,7 @@ async def generate_all_roadmaps_endpoint(request: BatchRoadmapGenerateRequest):
     return {"status": "success", **summary}
 
 
-@app.patch("/roadmap/{roadmap_id}/status", status_code=status.HTTP_200_OK)
+@app.patch("/roadmap/{roadmap_id}/status", status_code=status.HTTP_200_OK, dependencies=[Depends(_require_admin)])
 async def update_roadmap_status_endpoint(roadmap_id: str, request: RoadmapStatusUpdate):
     """Publish or mark a roadmap as draft."""
     updated = await asyncio.to_thread(ROADMAP.update_roadmap_status, roadmap_id, request.status)
@@ -544,7 +623,7 @@ async def get_roadmap_node_endpoint(roadmap_id: str, node_id: str, user_id: str 
 
 @app.patch("/roadmap/{roadmap_id}/progress", status_code=status.HTTP_200_OK)
 async def update_roadmap_progress_endpoint(roadmap_id: str, request: NodeProgressUpdate):
-    """Update a student's node completion status and return updated merged roadmap."""
+    """Update a student's node or subtopic completion status and return updated merged roadmap."""
     try:
         updated = await asyncio.to_thread(
             ROADMAP.update_progress,
@@ -552,6 +631,7 @@ async def update_roadmap_progress_endpoint(roadmap_id: str, request: NodeProgres
             request.user_id,
             request.node_id,
             request.status,
+            request.subtopic_id,
         )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))

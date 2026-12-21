@@ -2,19 +2,59 @@
   "user_profiles": {
     "student_001": {
       "user_id": "student_001",
-      "name": "student_001",
-      "selected_course": "R Programming & Data Analysis",
-      "active_roadmap_id": "course_r_programming_v1",
-      "active_course_slug": "r_programming_data_analysis",
-      "skill_level": "beginner",
-      "learning_goal": "",
+      "active_roadmap_id": "course_fastapi_v1",
+      "created_at": "2026-12-14T12:55:54.127504+00:00",
       "enrolled_roadmaps": [
         "course_fastapi_v1",
-        "course_python_ds_v1",
-        "course_r_programming_v1"
+        "course_python_ds_v1"
       ],
-      "created_at": "2026-12-14T12:55:54.127504+00:00",
-      "updated_at": "2026-12-18T11:46:18.472271+00:00"
+      "learning_goal": "",
+      "name": "student_001",
+      "selected_course": "FastAPI Backend Development",
+      "skill_level": "intermediate",
+      "updated_at": "2026-12-18T12:58:42.816577+00:00",
+      "active_course_slug": "fastapi_backend_development",
+      "role": "student"
+    },
+    "admin": {
+      "user_id": "admin",
+      "active_course_slug": "python_roadmap_a_12_month_learning_path_datacamp",
+      "active_roadmap_id": "course_python_roadmap_a_12_month_learning_path_datacamp_v1",
+      "created_at": "2026-12-18T12:55:49.592731+00:00",
+      "enrolled_roadmaps": [
+        "course_r_programming_v1",
+        "course_fastapi_v1",
+        "course_python_roadmap_a_12_month_learning_path_datacamp_v1"
+      ],
+      "learning_goal": "",
+      "name": "student_001",
+      "selected_course": "Python Roadmap: A 12-Month Learning Path | DataCamp",
+      "skill_level": "beginner",
+      "updated_at": "2026-12-21T12:22:39.510027+00:00",
+      "role": "student",
+      "evaluated_level": "beginner",
+      "latest_assessment_percent": 60,
+      "latest_assessment_score": 3,
+      "latest_assessment_total": 5
+    },
+    "Vishnu": {
+      "user_id": "Vishnu",
+      "name": "student_001",
+      "role": "student",
+      "selected_course": "Python Programming Roadmap",
+      "active_roadmap_id": "course_python_programming_roadmap_v1",
+      "active_course_slug": "python_programming_roadmap",
+      "skill_level": "intermediate",
+      "evaluated_level": "beginner",
+      "latest_assessment_score": 1,
+      "latest_assessment_total": 5,
+      "latest_assessment_percent": 20,
+      "learning_goal": "",
+      "enrolled_roadmaps": [
+        "course_python_programming_roadmap_v1"
+      ],
+      "created_at": "2026-12-21T12:23:24.838281+00:00",
+      "updated_at": "2026-12-21T12:23:24.838281+00:00"
     }
   },
   "roadmaps": {
@@ -66,7 +106,29 @@
               "type": "docs"
             }
           ],
-          "resources": []
+          "resources": [],
+          "subtopics": [
+            {
+              "id": "r_node_1__sub_1",
+              "title": "Install R & RStudio",
+              "metadata_filter": {}
+            },
+            {
+              "id": "r_node_1__sub_2",
+              "title": "Variables & Expressions",
+              "metadata_filter": {}
+            },
+            {
+              "id": "r_node_1__sub_3",
+              "title": "R Scripts & Workspace",
+              "metadata_filter": {}
+            },
+            {
+              "id": "r_node_1__sub_4",
+              "title": "Installing CRAN Packages",
+              "metadata_filter": {}
+            }
+          ]
         },
         {
           "id": "r_node_2",
@@ -93,7 +155,29 @@
               "type": "book"
             }
           ],
-          "resources": []
+          "resources": [],
+          "subtopics": [
+            {
+              "id": "r_node_2__sub_1",
+              "title": "Atomic Vectors & Factors",
+              "metadata_filter": {}
+            },
+            {
+              "id": "r_node_2__sub_2",
+              "title": "Lists & Matrices",
+              "metadata_filter": {}
+            },
+            {
+              "id": "r_node_2__sub_3",
+              "title": "Data Frames & Tibbles",
+              "metadata_filter": {}
+            },
+            {
+              "id": "r_node_2__sub_4",
+              "title": "Indexing & Subsetting",
+              "metadata_filter": {}
+            }
+          ]
         },
         {
           "id": "r_node_3",
@@ -125,7 +209,29 @@
               "type": "docs"
             }
           ],
-          "resources": []
+          "resources": [],
+          "subtopics": [
+            {
+              "id": "r_node_3__sub_1",
+              "title": "Filter & Select Verbs",
+              "metadata_filter": {}
+            },
+            {
+              "id": "r_node_3__sub_2",
+              "title": "Mutate Derived Columns",
+              "metadata_filter": {}
+            },
+            {
+              "id": "r_node_3__sub_3",
+              "title": "Group By & Summarise",
+              "metadata_filter": {}
+            },
+            {
+              "id": "r_node_3__sub_4",
+              "title": "Tidy Pivoting (tidyr)",
+              "metadata_filter": {}
+            }
+          ]
         },
         {
           "id": "r_node_4",
@@ -152,7 +258,29 @@
               "type": "docs"
             }
           ],
-          "resources": []
+          "resources": [],
+          "subtopics": [
+            {
+              "id": "r_node_4__sub_1",
+              "title": "Grammar of Graphics",
+              "metadata_filter": {}
+            },
+            {
+              "id": "r_node_4__sub_2",
+              "title": "Aesthetics & Geoms",
+              "metadata_filter": {}
+            },
+            {
+              "id": "r_node_4__sub_3",
+              "title": "Facets & Scales",
+              "metadata_filter": {}
+            },
+            {
+              "id": "r_node_4__sub_4",
+              "title": "Custom Publication Themes",
+              "metadata_filter": {}
+            }
+          ]
         },
         {
           "id": "r_node_5",
@@ -179,7 +307,29 @@
               "type": "docs"
             }
           ],
-          "resources": []
+          "resources": [],
+          "subtopics": [
+            {
+              "id": "r_node_5__sub_1",
+              "title": "Hypothesis Testing",
+              "metadata_filter": {}
+            },
+            {
+              "id": "r_node_5__sub_2",
+              "title": "Linear Regression (lm)",
+              "metadata_filter": {}
+            },
+            {
+              "id": "r_node_5__sub_3",
+              "title": "Logistic Models (glm)",
+              "metadata_filter": {}
+            },
+            {
+              "id": "r_node_5__sub_4",
+              "title": "Quarto & R Markdown Reports",
+              "metadata_filter": {}
+            }
+          ]
         }
       ],
       "edges": [
@@ -251,7 +401,29 @@
               "type": "docs"
             }
           ],
-          "resources": []
+          "resources": [],
+          "subtopics": [
+            {
+              "id": "fa_node_1__sub_1",
+              "title": "Install FastAPI & Uvicorn",
+              "metadata_filter": {}
+            },
+            {
+              "id": "fa_node_1__sub_2",
+              "title": "GET & POST Routes",
+              "metadata_filter": {}
+            },
+            {
+              "id": "fa_node_1__sub_3",
+              "title": "Path & Query Parameters",
+              "metadata_filter": {}
+            },
+            {
+              "id": "fa_node_1__sub_4",
+              "title": "Automatic OpenAPI /docs",
+              "metadata_filter": {}
+            }
+          ]
         },
         {
           "id": "fa_node_2",
@@ -278,7 +450,29 @@
               "type": "docs"
             }
           ],
-          "resources": []
+          "resources": [],
+          "subtopics": [
+            {
+              "id": "fa_node_2__sub_1",
+              "title": "Pydantic BaseModel",
+              "metadata_filter": {}
+            },
+            {
+              "id": "fa_node_2__sub_2",
+              "title": "Field() Constraints",
+              "metadata_filter": {}
+            },
+            {
+              "id": "fa_node_2__sub_3",
+              "title": "HTTP Status Codes",
+              "metadata_filter": {}
+            },
+            {
+              "id": "fa_node_2__sub_4",
+              "title": "Dependency Injection",
+              "metadata_filter": {}
+            }
+          ]
         },
         {
           "id": "fa_node_3",
@@ -305,7 +499,29 @@
               "type": "docs"
             }
           ],
-          "resources": []
+          "resources": [],
+          "subtopics": [
+            {
+              "id": "fa_node_3__sub_1",
+              "title": "Async Endpoints & Generators",
+              "metadata_filter": {}
+            },
+            {
+              "id": "fa_node_3__sub_2",
+              "title": "StreamingResponse (SSE)",
+              "metadata_filter": {}
+            },
+            {
+              "id": "fa_node_3__sub_3",
+              "title": "Vector DB & LLM Retrieval",
+              "metadata_filter": {}
+            },
+            {
+              "id": "fa_node_3__sub_4",
+              "title": "Pytest & Production Auth",
+              "metadata_filter": {}
+            }
+          ]
         }
       ],
       "edges": [
@@ -320,7 +536,9 @@
           "type": "prerequisite"
         }
       ],
-      "created_at": "2026-12-14T12:00:49.174456+00:00"
+      "created_at": "2026-12-14T12:00:49.174456+00:00",
+      "status": "published",
+      "updated_at": "2026-12-18T12:54:30.418834+00:00"
     },
     "course_python_ds_v1": {
       "roadmap_id": "course_python_ds_v1",
@@ -362,7 +580,29 @@
               "type": "docs"
             }
           ],
-          "resources": []
+          "resources": [],
+          "subtopics": [
+            {
+              "id": "py_node_1__sub_1",
+              "title": "Variables & Data Types",
+              "metadata_filter": {}
+            },
+            {
+              "id": "py_node_1__sub_2",
+              "title": "Loops & Functions",
+              "metadata_filter": {}
+            },
+            {
+              "id": "py_node_1__sub_3",
+              "title": "List & Dict Comprehensions",
+              "metadata_filter": {}
+            },
+            {
+              "id": "py_node_1__sub_4",
+              "title": "Virtual Environments",
+              "metadata_filter": {}
+            }
+          ]
         },
         {
           "id": "py_node_2",
@@ -387,7 +627,29 @@
               "type": "docs"
             }
           ],
-          "resources": []
+          "resources": [],
+          "subtopics": [
+            {
+              "id": "py_node_2__sub_1",
+              "title": "Ndarray Indexing & Slicing",
+              "metadata_filter": {}
+            },
+            {
+              "id": "py_node_2__sub_2",
+              "title": "Array Broadcasting",
+              "metadata_filter": {}
+            },
+            {
+              "id": "py_node_2__sub_3",
+              "title": "Vectorized Operations",
+              "metadata_filter": {}
+            },
+            {
+              "id": "py_node_2__sub_4",
+              "title": "Linear Algebra Basics",
+              "metadata_filter": {}
+            }
+          ]
         },
         {
           "id": "py_node_3",
@@ -412,7 +674,29 @@
               "type": "docs"
             }
           ],
-          "resources": []
+          "resources": [],
+          "subtopics": [
+            {
+              "id": "py_node_3__sub_1",
+              "title": "Read CSV & Excel Data",
+              "metadata_filter": {}
+            },
+            {
+              "id": "py_node_3__sub_2",
+              "title": "Missing Values Cleanup",
+              "metadata_filter": {}
+            },
+            {
+              "id": "py_node_3__sub_3",
+              "title": "GroupBy & Pivot Tables",
+              "metadata_filter": {}
+            },
+            {
+              "id": "py_node_3__sub_4",
+              "title": "DataFrame Joins (pd.merge)",
+              "metadata_filter": {}
+            }
+          ]
         }
       ],
       "edges": [
@@ -428,8 +712,2630 @@
         }
       ],
       "created_at": "2026-12-14T12:00:49.174456+00:00"
+    },
+    "course_python_roadmap_a_12_month_learning_path_datacamp_v1": {
+      "roadmap_id": "course_python_roadmap_a_12_month_learning_path_datacamp_v1",
+      "course_id": null,
+      "course_slug": "python_roadmap_a_12_month_learning_path_datacamp",
+      "title": "Python Roadmap: A 12-Month Learning Path | DataCamp",
+      "version": 1,
+      "status": "published",
+      "course_details": {
+        "overview": "Learn Python from the ground up, mastering core concepts, data handling, and professional readiness over a structured 12\u2011month roadmap.",
+        "level": "Beginner (Assessed: Beginner)",
+        "estimated_hours": 16,
+        "tags": [
+          "Python",
+          "Roadmap",
+          "DataCamp",
+          "Beginner",
+          "Full Course"
+        ]
+      },
+      "source_type": "auto_extracted",
+      "nodes": [
+        {
+          "id": "node_1",
+          "title": "Overview",
+          "category": "Course Intro",
+          "level": 1,
+          "description": "Introduce the course structure, objectives, and assessment methods.",
+          "subtopics": [
+            {
+              "id": "node_1__sub_1",
+              "title": "Course Objectives",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_1__sub_2",
+              "title": "Target Audience",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_1__sub_3",
+              "title": "Learning Outcomes",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_1__sub_4",
+              "title": "Course Structure",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_1__sub_5",
+              "title": "Assessment Methods",
+              "metadata_filter": {}
+            }
+          ],
+          "metadata_filter": {
+            "heading": "Overview"
+          },
+          "youtube_videos": [
+            {
+              "title": "Overview \u2014 YouTube Tutorials",
+              "video_id": "",
+              "url": "https://www.youtube.com/results?search_query=Python+course+overview+tutorial",
+              "channel": "YouTube Search",
+              "duration": "Search"
+            }
+          ],
+          "external_links": [],
+          "resources": []
+        },
+        {
+          "id": "node_2",
+          "title": "TL;DR Milestones",
+          "category": "Milestones",
+          "level": 2,
+          "description": "Quick reference to key milestones and skill progression.",
+          "subtopics": [
+            {
+              "id": "node_2__sub_1",
+              "title": "Milestone Overview",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_2__sub_2",
+              "title": "Key Skills Timeline",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_2__sub_3",
+              "title": "Progress Tracking",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_2__sub_4",
+              "title": "Resources Overview",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_2__sub_5",
+              "title": "Success Metrics",
+              "metadata_filter": {}
+            }
+          ],
+          "metadata_filter": {
+            "heading": "TL;DR: Python Roadmap Milestones"
+          },
+          "youtube_videos": [
+            {
+              "title": "TL;DR Milestones \u2014 YouTube Tutorials",
+              "video_id": "",
+              "url": "https://www.youtube.com/results?search_query=Python+roadmap+milestones+tutorial",
+              "channel": "YouTube Search",
+              "duration": "Search"
+            }
+          ],
+          "external_links": [],
+          "resources": []
+        },
+        {
+          "id": "node_3",
+          "title": "Foundational Proficiency",
+          "category": "Foundational",
+          "level": 3,
+          "description": "Build core Python skills covering syntax, data types, and control flow.",
+          "subtopics": [
+            {
+              "id": "node_3__sub_1",
+              "title": "Python Syntax Basics",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_3__sub_2",
+              "title": "Data Types & Variables",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_3__sub_3",
+              "title": "Control Flow (if/else, loops)",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_3__sub_4",
+              "title": "Functions & Modules",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_3__sub_5",
+              "title": "Error Handling",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_3__sub_6",
+              "title": "Basic I/O",
+              "metadata_filter": {}
+            }
+          ],
+          "metadata_filter": {
+            "heading": "Months 1\u20132: Foundational Python Proficiency"
+          },
+          "youtube_videos": [
+            {
+              "title": "Foundational Proficiency \u2014 YouTube Tutorials",
+              "video_id": "",
+              "url": "https://www.youtube.com/results?search_query=Python+fundamentals+tutorial",
+              "channel": "YouTube Search",
+              "duration": "Search"
+            }
+          ],
+          "external_links": [],
+          "resources": []
+        },
+        {
+          "id": "node_4",
+          "title": "Techniques & Data Management",
+          "category": "Data Handling",
+          "level": 4,
+          "description": "Learn data structures, file operations, and introductory data science tools.",
+          "subtopics": [
+            {
+              "id": "node_4__sub_1",
+              "title": "Working with Lists & Dictionaries",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_4__sub_2",
+              "title": "File Operations",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_4__sub_3",
+              "title": "Data Cleaning Basics",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_4__sub_4",
+              "title": "Introduction to Pandas",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_4__sub_5",
+              "title": "Data Visualization Basics",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_4__sub_6",
+              "title": "Performance Tips",
+              "metadata_filter": {}
+            }
+          ],
+          "metadata_filter": {
+            "heading": "Techniques & Data Management"
+          },
+          "youtube_videos": [
+            {
+              "title": "Techniques & Data Management \u2014 YouTube Tutorials",
+              "video_id": "",
+              "url": "https://www.youtube.com/results?search_query=Python+data+management+tutorial",
+              "channel": "YouTube Search",
+              "duration": "Search"
+            }
+          ],
+          "external_links": [],
+          "resources": []
+        },
+        {
+          "id": "node_5",
+          "title": "Specialization Deepening",
+          "category": "Advanced Topics",
+          "level": 5,
+          "description": "Advance into object\u2011oriented, functional programming, and real\u2011world projects.",
+          "subtopics": [
+            {
+              "id": "node_5__sub_1",
+              "title": "Advanced Data Structures",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_5__sub_2",
+              "title": "Object\u2011Oriented Programming",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_5__sub_3",
+              "title": "Functional Programming",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_5__sub_4",
+              "title": "API Integration",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_5__sub_5",
+              "title": "Web Scraping",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_5__sub_6",
+              "title": "Data Analysis Projects",
+              "metadata_filter": {}
+            }
+          ],
+          "metadata_filter": {
+            "heading": "Months 7\u20138: Deepen Your Specialization"
+          },
+          "youtube_videos": [
+            {
+              "title": "Specialization Deepening \u2014 YouTube Tutorials",
+              "video_id": "",
+              "url": "https://www.youtube.com/results?search_query=Python+advanced+programming+tutorial",
+              "channel": "YouTube Search",
+              "duration": "Search"
+            }
+          ],
+          "external_links": [],
+          "resources": []
+        },
+        {
+          "id": "node_6",
+          "title": "Readiness Basics",
+          "category": "Professional Prep",
+          "level": 6,
+          "description": "Prepare for collaboration, testing, and deployment in real environments.",
+          "subtopics": [
+            {
+              "id": "node_6__sub_1",
+              "title": "Version Control (Git)",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_6__sub_2",
+              "title": "Testing & Debugging",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_6__sub_3",
+              "title": "Documentation Practices",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_6__sub_4",
+              "title": "Collaboration Workflows",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_6__sub_5",
+              "title": "Deployment Basics",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_6__sub_6",
+              "title": "Continuous Integration",
+              "metadata_filter": {}
+            }
+          ],
+          "metadata_filter": {
+            "heading": "Readiness"
+          },
+          "youtube_videos": [
+            {
+              "title": "Readiness Basics \u2014 YouTube Tutorials",
+              "video_id": "",
+              "url": "https://www.youtube.com/results?search_query=Python+professional+readiness+tutorial",
+              "channel": "YouTube Search",
+              "duration": "Search"
+            }
+          ],
+          "external_links": [],
+          "resources": []
+        },
+        {
+          "id": "node_7",
+          "title": "Professional Readiness",
+          "category": "Career Development",
+          "level": 7,
+          "description": "Build a portfolio, sharpen interview skills, and plan career paths.",
+          "subtopics": [
+            {
+              "id": "node_7__sub_1",
+              "title": "Portfolio Development",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_7__sub_2",
+              "title": "Interview Preparation",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_7__sub_3",
+              "title": "Soft Skills",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_7__sub_4",
+              "title": "Networking",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_7__sub_5",
+              "title": "Job Search Strategies",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_7__sub_6",
+              "title": "Career Paths",
+              "metadata_filter": {}
+            }
+          ],
+          "metadata_filter": {
+            "heading": "Professional Readiness"
+          },
+          "youtube_videos": [
+            {
+              "title": "Professional Readiness \u2014 YouTube Tutorials",
+              "video_id": "",
+              "url": "https://www.youtube.com/results?search_query=Python+career+development+tutorial",
+              "channel": "YouTube Search",
+              "duration": "Search"
+            }
+          ],
+          "external_links": [],
+          "resources": []
+        },
+        {
+          "id": "node_8",
+          "title": "Conclusion",
+          "category": "Wrap\u2011Up",
+          "level": 8,
+          "description": "Summarize learning, provide next steps, and share final insights.",
+          "subtopics": [
+            {
+              "id": "node_8__sub_1",
+              "title": "Course Recap",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_8__sub_2",
+              "title": "Next Steps",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_8__sub_3",
+              "title": "Resources",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_8__sub_4",
+              "title": "Matt Crabtree",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_8__sub_5",
+              "title": "Feedback & Evaluation",
+              "metadata_filter": {}
+            }
+          ],
+          "metadata_filter": {
+            "heading": "Conclusion"
+          },
+          "youtube_videos": [
+            {
+              "title": "Conclusion \u2014 YouTube Tutorials",
+              "video_id": "",
+              "url": "https://www.youtube.com/results?search_query=Python+course+conclusion+tutorial",
+              "channel": "YouTube Search",
+              "duration": "Search"
+            }
+          ],
+          "external_links": [],
+          "resources": []
+        },
+        {
+          "id": "node_9",
+          "title": "Top Python Courses",
+          "category": "Resources",
+          "level": 9,
+          "description": "Explore recommended courses for continued learning.",
+          "subtopics": [
+            {
+              "id": "node_9__sub_1",
+              "title": "Course 1 Overview",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_9__sub_2",
+              "title": "Course 2 Overview",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_9__sub_3",
+              "title": "Course 3 Overview",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_9__sub_4",
+              "title": "Course 4 Overview",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_9__sub_5",
+              "title": "Course 5 Overview",
+              "metadata_filter": {}
+            }
+          ],
+          "metadata_filter": {
+            "heading": "Top Python Courses"
+          },
+          "youtube_videos": [
+            {
+              "title": "Top Python Courses \u2014 YouTube Tutorials",
+              "video_id": "",
+              "url": "https://www.youtube.com/results?search_query=Top+Python+courses+2024",
+              "channel": "YouTube Search",
+              "duration": "Search"
+            }
+          ],
+          "external_links": [],
+          "resources": []
+        },
+        {
+          "id": "node_10",
+          "title": "Related Resources",
+          "category": "Resources",
+          "level": 10,
+          "description": "Discover books, communities, and events to deepen knowledge.",
+          "subtopics": [
+            {
+              "id": "node_10__sub_1",
+              "title": "Related Books",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_10__sub_2",
+              "title": "Communities",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_10__sub_3",
+              "title": "Conferences",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_10__sub_4",
+              "title": "Blogs",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_10__sub_5",
+              "title": "Podcasts",
+              "metadata_filter": {}
+            }
+          ],
+          "metadata_filter": {
+            "heading": "Related"
+          },
+          "youtube_videos": [
+            {
+              "title": "Related Resources \u2014 YouTube Tutorials",
+              "video_id": "",
+              "url": "https://www.youtube.com/results?search_query=Python+learning+resources",
+              "channel": "YouTube Search",
+              "duration": "Search"
+            }
+          ],
+          "external_links": [],
+          "resources": []
+        },
+        {
+          "id": "python_roadmap_a_12_month_learning_path_datacamp_node_11",
+          "title": "Techniques",
+          "category": "Techniques",
+          "level": 11,
+          "description": "Cover Techniques from your Python Roadmap: A 12-Month Learning Path | DataCamp course materials.",
+          "subtopics": [
+            {
+              "id": "python_roadmap_a_12_month_learning_path_datacamp_node_11__sub_1",
+              "title": "Techniques",
+              "metadata_filter": {
+                "heading": "Techniques"
+              }
+            }
+          ],
+          "metadata_filter": {
+            "heading": "Techniques"
+          },
+          "youtube_videos": [
+            {
+              "title": "Techniques \u2014 YouTube Tutorials",
+              "video_id": "",
+              "url": "https://www.youtube.com/results?search_query=Python+Roadmap%3A+A+12-Month+Learning+Path+%7C+DataCamp+Techniques+tutorial",
+              "channel": "YouTube Search",
+              "duration": "Search"
+            }
+          ],
+          "external_links": [],
+          "resources": [
+            {
+              "title": "Python Roadmap: A 12-Month Learning Path | DataCamp",
+              "source_url": "https://vish-rag-docs-2026.s3.amazonaws.com/training_data/Python%20Roadmap_%20A%2012-Month%20Learning%20Path%20_%20DataCamp.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAZC7J6W3WE6EATCH2%2F20261203%2Feu-north-1%2Fs3%2Faws4_request&X-Amz-Date=20261203T122429Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=9c03b2a719a1b0e39ed571d262e18b5ac17365b8ad28bc9ed44f8ba221e7d05d"
+            }
+          ]
+        },
+        {
+          "id": "python_roadmap_a_12_month_learning_path_datacamp_node_12",
+          "title": "and Data Management",
+          "category": "and Data Management",
+          "level": 12,
+          "description": "Cover and Data Management from your Python Roadmap: A 12-Month Learning Path | DataCamp course materials.",
+          "subtopics": [
+            {
+              "id": "python_roadmap_a_12_month_learning_path_datacamp_node_12__sub_1",
+              "title": "and Data Management",
+              "metadata_filter": {
+                "heading": "and Data Management"
+              }
+            }
+          ],
+          "metadata_filter": {
+            "heading": "and Data Management"
+          },
+          "youtube_videos": [
+            {
+              "title": "and Data Management \u2014 YouTube Tutorials",
+              "video_id": "",
+              "url": "https://www.youtube.com/results?search_query=Python+Roadmap%3A+A+12-Month+Learning+Path+%7C+DataCamp+and+Data+Management+tutorial",
+              "channel": "YouTube Search",
+              "duration": "Search"
+            }
+          ],
+          "external_links": [],
+          "resources": [
+            {
+              "title": "Python Roadmap: A 12-Month Learning Path | DataCamp",
+              "source_url": "https://vish-rag-docs-2026.s3.amazonaws.com/training_data/Python%20Roadmap_%20A%2012-Month%20Learning%20Path%20_%20DataCamp.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAZC7J6W3WE6EATCH2%2F20261203%2Feu-north-1%2Fs3%2Faws4_request&X-Amz-Date=20261203T122429Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=9c03b2a719a1b0e39ed571d262e18b5ac17365b8ad28bc9ed44f8ba221e7d05d"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "node_1",
+          "to": "node_2",
+          "type": "prerequisite"
+        },
+        {
+          "from": "node_2",
+          "to": "node_3",
+          "type": "prerequisite"
+        },
+        {
+          "from": "node_3",
+          "to": "node_4",
+          "type": "prerequisite"
+        },
+        {
+          "from": "node_4",
+          "to": "node_5",
+          "type": "prerequisite"
+        },
+        {
+          "from": "node_5",
+          "to": "node_6",
+          "type": "prerequisite"
+        },
+        {
+          "from": "node_6",
+          "to": "node_7",
+          "type": "prerequisite"
+        },
+        {
+          "from": "node_7",
+          "to": "node_8",
+          "type": "prerequisite"
+        },
+        {
+          "from": "node_8",
+          "to": "node_9",
+          "type": "prerequisite"
+        },
+        {
+          "from": "node_8",
+          "to": "node_10",
+          "type": "prerequisite"
+        }
+      ],
+      "created_at": "2026-12-19T11:45:13.160424+00:00"
+    },
+    "course_python_programming_roadmap_v1": {
+      "roadmap_id": "course_python_programming_roadmap_v1",
+      "course_id": null,
+      "course_slug": "python_programming_roadmap",
+      "title": "Python Programming Roadmap",
+      "version": 1,
+      "status": "published",
+      "course_details": {
+        "overview": "Learners will master Python from fundamentals to advanced concepts, enabling them to build robust applications and solve real-world problems.",
+        "level": "Beginner to Intermediate",
+        "estimated_hours": 16,
+        "tags": [
+          "Python",
+          "Programming",
+          "Beginner",
+          "Intermediate"
+        ]
+      },
+      "source_type": "ai_generated",
+      "nodes": [
+        {
+          "id": "node_1",
+          "title": "Python Basics",
+          "category": "Fundamentals",
+          "level": 1,
+          "description": "Introduction to Python syntax, data types, and basic operations.",
+          "subtopics": [
+            {
+              "id": "node_1__sub_1",
+              "title": "Syntax & Semantics",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_1__sub_2",
+              "title": "Variables & Types",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_1__sub_3",
+              "title": "Operators",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_1__sub_4",
+              "title": "Input/Output",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_1__sub_5",
+              "title": "Comments",
+              "metadata_filter": {}
+            }
+          ],
+          "metadata_filter": {},
+          "youtube_videos": [
+            {
+              "title": "Python Basics \u2014 YouTube Tutorials",
+              "video_id": "",
+              "url": "https://www.youtube.com/results?search_query=Python+basics+tutorial",
+              "channel": "YouTube Search",
+              "duration": "Search"
+            }
+          ],
+          "external_links": [],
+          "resources": []
+        },
+        {
+          "id": "node_2",
+          "title": "Data Structures & Control Flow",
+          "category": "Fundamentals",
+          "level": 2,
+          "description": "Learn core data structures and control flow constructs to write effective code.",
+          "subtopics": [
+            {
+              "id": "node_2__sub_1",
+              "title": "Lists & Tuples",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_2__sub_2",
+              "title": "Dictionaries & Sets",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_2__sub_3",
+              "title": "Loops",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_2__sub_4",
+              "title": "Conditionals",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_2__sub_5",
+              "title": "List Comprehensions",
+              "metadata_filter": {}
+            }
+          ],
+          "metadata_filter": {},
+          "youtube_videos": [
+            {
+              "title": "Data Structures & Control Flow \u2014 YouTube Tutorials",
+              "video_id": "",
+              "url": "https://www.youtube.com/results?search_query=Python+data+structures+and+control+flow",
+              "channel": "YouTube Search",
+              "duration": "Search"
+            }
+          ],
+          "external_links": [],
+          "resources": []
+        },
+        {
+          "id": "node_3",
+          "title": "Functions & Modules",
+          "category": "Intermediate",
+          "level": 3,
+          "description": "Explore function creation, arguments, and module organization for reusable code.",
+          "subtopics": [
+            {
+              "id": "node_3__sub_1",
+              "title": "Function Definition",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_3__sub_2",
+              "title": "Arguments & Return",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_3__sub_3",
+              "title": "Lambda & Map/Filter",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_3__sub_4",
+              "title": "Modules & Packages",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_3__sub_5",
+              "title": "Import Mechanics",
+              "metadata_filter": {}
+            }
+          ],
+          "metadata_filter": {},
+          "youtube_videos": [
+            {
+              "title": "Functions & Modules \u2014 YouTube Tutorials",
+              "video_id": "",
+              "url": "https://www.youtube.com/results?search_query=Python+functions+and+modules+tutorial",
+              "channel": "YouTube Search",
+              "duration": "Search"
+            }
+          ],
+          "external_links": [],
+          "resources": []
+        },
+        {
+          "id": "node_4",
+          "title": "Object-Oriented Programming",
+          "category": "Intermediate",
+          "level": 4,
+          "description": "Understand classes, inheritance, and advanced OOP features in Python.",
+          "subtopics": [
+            {
+              "id": "node_4__sub_1",
+              "title": "Classes & Objects",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_4__sub_2",
+              "title": "Inheritance",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_4__sub_3",
+              "title": "Polymorphism",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_4__sub_4",
+              "title": "Encapsulation",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_4__sub_5",
+              "title": "Magic Methods",
+              "metadata_filter": {}
+            }
+          ],
+          "metadata_filter": {},
+          "youtube_videos": [
+            {
+              "title": "Object-Oriented Programming \u2014 YouTube Tutorials",
+              "video_id": "",
+              "url": "https://www.youtube.com/results?search_query=Python+object+oriented+programming",
+              "channel": "YouTube Search",
+              "duration": "Search"
+            }
+          ],
+          "external_links": [],
+          "resources": []
+        },
+        {
+          "id": "node_5",
+          "title": "Error Handling & Testing",
+          "category": "Intermediate",
+          "level": 5,
+          "description": "Learn to manage errors gracefully and write tests to ensure code quality.",
+          "subtopics": [
+            {
+              "id": "node_5__sub_1",
+              "title": "Exceptions",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_5__sub_2",
+              "title": "Try/Except",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_5__sub_3",
+              "title": "Finally",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_5__sub_4",
+              "title": "Assertions",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_5__sub_5",
+              "title": "Unit Testing with unittest",
+              "metadata_filter": {}
+            }
+          ],
+          "metadata_filter": {},
+          "youtube_videos": [
+            {
+              "title": "Error Handling & Testing \u2014 YouTube Tutorials",
+              "video_id": "",
+              "url": "https://www.youtube.com/results?search_query=Python+error+handling+and+testing",
+              "channel": "YouTube Search",
+              "duration": "Search"
+            }
+          ],
+          "external_links": [],
+          "resources": []
+        },
+        {
+          "id": "node_6",
+          "title": "File I/O & Databases",
+          "category": "Applied",
+          "level": 6,
+          "description": "Handle file operations and interact with databases for data persistence.",
+          "subtopics": [
+            {
+              "id": "node_6__sub_1",
+              "title": "File Operations",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_6__sub_2",
+              "title": "CSV & JSON",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_6__sub_3",
+              "title": "SQLite",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_6__sub_4",
+              "title": "ORM Basics",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_6__sub_5",
+              "title": "Data Persistence",
+              "metadata_filter": {}
+            }
+          ],
+          "metadata_filter": {},
+          "youtube_videos": [
+            {
+              "title": "File I/O & Databases \u2014 YouTube Tutorials",
+              "video_id": "",
+              "url": "https://www.youtube.com/results?search_query=Python+file+I%2FO+and+databases+tutorial",
+              "channel": "YouTube Search",
+              "duration": "Search"
+            }
+          ],
+          "external_links": [],
+          "resources": []
+        },
+        {
+          "id": "node_7",
+          "title": "Web & Network Programming",
+          "category": "Applied",
+          "level": 7,
+          "description": "Build web applications and network services using Python frameworks and libraries.",
+          "subtopics": [
+            {
+              "id": "node_7__sub_1",
+              "title": "HTTP Requests",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_7__sub_2",
+              "title": "Flask Basics",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_7__sub_3",
+              "title": "REST APIs",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_7__sub_4",
+              "title": "Web Scraping",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_7__sub_5",
+              "title": "Socket Programming",
+              "metadata_filter": {}
+            }
+          ],
+          "metadata_filter": {},
+          "youtube_videos": [
+            {
+              "title": "Web & Network Programming \u2014 YouTube Tutorials",
+              "video_id": "",
+              "url": "https://www.youtube.com/results?search_query=Python+web+and+network+programming",
+              "channel": "YouTube Search",
+              "duration": "Search"
+            }
+          ],
+          "external_links": [],
+          "resources": []
+        },
+        {
+          "id": "node_8",
+          "title": "Advanced Topics & Best Practices",
+          "category": "Advanced",
+          "level": 8,
+          "description": "Master advanced language features and optimize Python code for performance.",
+          "subtopics": [
+            {
+              "id": "node_8__sub_1",
+              "title": "Generators & Iterators",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_8__sub_2",
+              "title": "Decorators",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_8__sub_3",
+              "title": "Context Managers",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_8__sub_4",
+              "title": "Concurrency",
+              "metadata_filter": {}
+            },
+            {
+              "id": "node_8__sub_5",
+              "title": "Performance Tuning",
+              "metadata_filter": {}
+            }
+          ],
+          "metadata_filter": {},
+          "youtube_videos": [
+            {
+              "title": "Advanced Topics & Best Practices \u2014 YouTube Tutorials",
+              "video_id": "",
+              "url": "https://www.youtube.com/results?search_query=Advanced+Python+topics+and+best+practices",
+              "channel": "YouTube Search",
+              "duration": "Search"
+            }
+          ],
+          "external_links": [],
+          "resources": []
+        }
+      ],
+      "edges": [
+        {
+          "from": "node_1",
+          "to": "node_2",
+          "type": "prerequisite"
+        },
+        {
+          "from": "node_2",
+          "to": "node_3",
+          "type": "prerequisite"
+        },
+        {
+          "from": "node_3",
+          "to": "node_4",
+          "type": "prerequisite"
+        },
+        {
+          "from": "node_4",
+          "to": "node_5",
+          "type": "prerequisite"
+        },
+        {
+          "from": "node_5",
+          "to": "node_6",
+          "type": "prerequisite"
+        },
+        {
+          "from": "node_6",
+          "to": "node_7",
+          "type": "prerequisite"
+        },
+        {
+          "from": "node_7",
+          "to": "node_8",
+          "type": "prerequisite"
+        }
+      ],
+      "created_at": "2026-12-21T11:22:05.838668+00:00"
     }
   },
-  "roadmap_progress": {},
-  "course_catalog": {}
+  "roadmap_progress": {
+    "student_001::course_fastapi_v1": {
+      "user_id": "student_001",
+      "roadmap_id": "course_fastapi_v1",
+      "node_states": {
+        "fa_node_1": {
+          "status": "in_progress",
+          "updated_at": "2026-12-18T12:49:31.255415+00:00"
+        }
+      }
+    },
+    "admin::course_r_programming_v1": {
+      "user_id": "admin",
+      "roadmap_id": "course_r_programming_v1",
+      "node_states": {
+        "r_node_1": {
+          "status": "in_progress",
+          "updated_at": "2026-12-18T13:31:25.663591+00:00"
+        }
+      }
+    },
+    "admin::course_fastapi_v1": {
+      "user_id": "admin",
+      "roadmap_id": "course_fastapi_v1",
+      "node_states": {
+        "fa_node_1": {
+          "status": "completed",
+          "updated_at": "2026-12-19T11:38:42.272466+00:00"
+        }
+      }
+    },
+    "admin::course_python_roadmap_a_12_month_learning_path_datacamp_v1": {
+      "user_id": "admin",
+      "roadmap_id": "course_python_roadmap_a_12_month_learning_path_datacamp_v1",
+      "node_states": {
+        "node_5": {
+          "status": "in_progress",
+          "subtopic_states": {
+            "node_5__sub_1": "pending",
+            "node_5__sub_2": "completed",
+            "node_5__sub_3": "pending",
+            "node_5__sub_4": "pending",
+            "node_5__sub_5": "pending",
+            "node_5__sub_6": "pending"
+          },
+          "updated_at": "2026-12-21T11:07:05.882362+00:00"
+        },
+        "node_2": {
+          "status": "in_progress",
+          "subtopic_states": {
+            "node_2__sub_1": "pending",
+            "node_2__sub_2": "pending",
+            "node_2__sub_3": "pending",
+            "node_2__sub_4": "pending",
+            "node_2__sub_5": "completed"
+          },
+          "updated_at": "2026-12-21T11:13:54.606765+00:00"
+        }
+      }
+    }
+  },
+  "course_catalog": {
+    "python_roadmap_a_12_month_learning_path_datacamp": {
+      "course_slug": "python_roadmap_a_12_month_learning_path_datacamp",
+      "course_name": "Python Roadmap: A 12-Month Learning Path | DataCamp",
+      "documents": [
+        "Python Roadmap: A 12-Month Learning Path | DataCamp"
+      ],
+      "chapters": [
+        "Overview",
+        "TL;DR: Python Roadmap Milestones",
+        "Months 1\u20132: Foundational Python Proficiency",
+        "Techniques",
+        "and Data Management",
+        "Months 7\u20138: Deepen Your Specialization",
+        "Readiness",
+        "Professional Readiness",
+        "Conclusion",
+        "Matt Crabtree",
+        "Top Python Courses",
+        "Related"
+      ],
+      "updated_at": "2026-12-21T11:21:34.488362+00:00"
+    }
+  },
+  "assessments": {
+    "admin::fastapi_backend_development": {
+      "assessment_id": "assess_06e798b8fed1",
+      "user_id": "admin",
+      "studentName": "student_001",
+      "courseName": "FastAPI Backend Development",
+      "courseSlug": "fastapi_backend_development",
+      "course_name": "FastAPI Backend Development",
+      "course_slug": "fastapi_backend_development",
+      "title": "FastAPI Backend Development Diagnostic Assessment",
+      "declared_level": "intermediate",
+      "evaluated_level": "beginner",
+      "learning_goal": "",
+      "score": 0,
+      "total_questions": 5,
+      "score_percent": 0,
+      "weakTopics": [
+        "FastAPI Setup",
+        "Path Parameters",
+        "Pydantic Validation",
+        "StreamingResponse",
+        "LLM Integration"
+      ],
+      "strongTopics": [],
+      "weak_topics": [
+        "FastAPI Setup",
+        "Path Parameters",
+        "Pydantic Validation",
+        "StreamingResponse",
+        "LLM Integration"
+      ],
+      "strong_topics": [],
+      "question_results": [
+        {
+          "id": "q1",
+          "topic": "FastAPI Setup",
+          "question": "Which command installs FastAPI and Uvicorn for a new project?",
+          "selected_index": 0,
+          "correct_index": 1,
+          "is_correct": false,
+          "explanation": "Because installing both FastAPI and Uvicorn together ensures the app can run with the ASGI server."
+        },
+        {
+          "id": "q2",
+          "topic": "Path Parameters",
+          "question": "Which syntax correctly captures a path parameter named 'item_id' in a FastAPI route?",
+          "selected_index": 1,
+          "correct_index": 0,
+          "is_correct": false,
+          "explanation": "The curly braces syntax tells FastAPI to capture that segment as a path parameter."
+        },
+        {
+          "id": "q3",
+          "topic": "Pydantic Validation",
+          "question": "Which Pydantic Field constraint ensures a string has a maximum length of 50?",
+          "selected_index": 1,
+          "correct_index": 3,
+          "is_correct": false,
+          "explanation": "Field(max_length=50) is the correct Pydantic constraint for limiting string length."
+        },
+        {
+          "id": "q4",
+          "topic": "StreamingResponse",
+          "question": "Which FastAPI class is used to stream server-sent events?",
+          "selected_index": 1,
+          "correct_index": 2,
+          "is_correct": false,
+          "explanation": "StreamingResponse is designed to send data incrementally to the client."
+        },
+        {
+          "id": "q5",
+          "topic": "LLM Integration",
+          "question": "In an async generator for LLM streaming, what keyword must precede the function definition?",
+          "selected_index": 2,
+          "correct_index": 1,
+          "is_correct": false,
+          "explanation": "The async keyword marks the function as asynchronous, enabling await inside."
+        }
+      ],
+      "submittedAt": "2026-12-19T11:37:49.897159+00:00"
+    },
+    "admin::__latest__": {
+      "assessment_id": "assess_9082c15ead75",
+      "user_id": "admin",
+      "studentName": "student_001",
+      "courseName": "Python Roadmap: A 12-Month Learning Path | DataCamp",
+      "courseSlug": "python_roadmap_a_12_month_learning_path_datacamp",
+      "course_name": "Python Roadmap: A 12-Month Learning Path | DataCamp",
+      "course_slug": "python_roadmap_a_12_month_learning_path_datacamp",
+      "title": "Python Roadmap: A 12-Month Learning Path | DataCamp Diagnostic Assessment",
+      "declared_level": "beginner",
+      "evaluated_level": "beginner",
+      "learning_goal": "",
+      "score": 3,
+      "total_questions": 5,
+      "score_percent": 60,
+      "weakTopics": [
+        "Functions",
+        "Data Structures"
+      ],
+      "strongTopics": [
+        "Foundational Python",
+        "Control Structures",
+        "Modules"
+      ],
+      "weak_topics": [
+        "Functions",
+        "Data Structures"
+      ],
+      "strong_topics": [
+        "Foundational Python",
+        "Control Structures",
+        "Modules"
+      ],
+      "question_results": [
+        {
+          "id": "q1",
+          "topic": "Foundational Python",
+          "question": "Which of the following is a valid Python variable name?",
+          "selected_index": 1,
+          "correct_index": 1,
+          "is_correct": true,
+          "explanation": "Python variable names must start with a letter or underscore and contain only letters, digits, or underscores."
+        },
+        {
+          "id": "q2",
+          "topic": "Control Structures",
+          "question": "What will be printed by the following code snippet? `for i in range(3): print(i)`",
+          "selected_index": 0,
+          "correct_index": 0,
+          "is_correct": true,
+          "explanation": "range(3) generates numbers 0,1,2, which are printed."
+        },
+        {
+          "id": "q3",
+          "topic": "Functions",
+          "question": "Which keyword is used to define a function in Python?",
+          "selected_index": 1,
+          "correct_index": 2,
+          "is_correct": false,
+          "explanation": "The `def` keyword introduces a function definition."
+        },
+        {
+          "id": "q4",
+          "topic": "Data Structures",
+          "question": "Which of the following is an immutable sequence type in Python?",
+          "selected_index": 1,
+          "correct_index": 3,
+          "is_correct": false,
+          "explanation": "Tuples are immutable, unlike lists, dicts, and sets."
+        },
+        {
+          "id": "q5",
+          "topic": "Modules",
+          "question": "How do you import the `math` module in Python?",
+          "selected_index": 0,
+          "correct_index": 0,
+          "is_correct": true,
+          "explanation": "The `import` statement loads the module into the namespace."
+        }
+      ],
+      "submittedAt": "2026-12-19T11:45:09.724006+00:00"
+    },
+    "admin::python_roadmap_a_12_month_learning_path_datacamp": {
+      "assessment_id": "assess_9082c15ead75",
+      "user_id": "admin",
+      "studentName": "student_001",
+      "courseName": "Python Roadmap: A 12-Month Learning Path | DataCamp",
+      "courseSlug": "python_roadmap_a_12_month_learning_path_datacamp",
+      "course_name": "Python Roadmap: A 12-Month Learning Path | DataCamp",
+      "course_slug": "python_roadmap_a_12_month_learning_path_datacamp",
+      "title": "Python Roadmap: A 12-Month Learning Path | DataCamp Diagnostic Assessment",
+      "declared_level": "beginner",
+      "evaluated_level": "beginner",
+      "learning_goal": "",
+      "score": 3,
+      "total_questions": 5,
+      "score_percent": 60,
+      "weakTopics": [
+        "Functions",
+        "Data Structures"
+      ],
+      "strongTopics": [
+        "Foundational Python",
+        "Control Structures",
+        "Modules"
+      ],
+      "weak_topics": [
+        "Functions",
+        "Data Structures"
+      ],
+      "strong_topics": [
+        "Foundational Python",
+        "Control Structures",
+        "Modules"
+      ],
+      "question_results": [
+        {
+          "id": "q1",
+          "topic": "Foundational Python",
+          "question": "Which of the following is a valid Python variable name?",
+          "selected_index": 1,
+          "correct_index": 1,
+          "is_correct": true,
+          "explanation": "Python variable names must start with a letter or underscore and contain only letters, digits, or underscores."
+        },
+        {
+          "id": "q2",
+          "topic": "Control Structures",
+          "question": "What will be printed by the following code snippet? `for i in range(3): print(i)`",
+          "selected_index": 0,
+          "correct_index": 0,
+          "is_correct": true,
+          "explanation": "range(3) generates numbers 0,1,2, which are printed."
+        },
+        {
+          "id": "q3",
+          "topic": "Functions",
+          "question": "Which keyword is used to define a function in Python?",
+          "selected_index": 1,
+          "correct_index": 2,
+          "is_correct": false,
+          "explanation": "The `def` keyword introduces a function definition."
+        },
+        {
+          "id": "q4",
+          "topic": "Data Structures",
+          "question": "Which of the following is an immutable sequence type in Python?",
+          "selected_index": 1,
+          "correct_index": 3,
+          "is_correct": false,
+          "explanation": "Tuples are immutable, unlike lists, dicts, and sets."
+        },
+        {
+          "id": "q5",
+          "topic": "Modules",
+          "question": "How do you import the `math` module in Python?",
+          "selected_index": 0,
+          "correct_index": 0,
+          "is_correct": true,
+          "explanation": "The `import` statement loads the module into the namespace."
+        }
+      ],
+      "submittedAt": "2026-12-19T11:45:09.724006+00:00"
+    },
+    "Vishnu::python_programming_roadmap": {
+      "assessment_id": "assess_0cf7857aed90",
+      "user_id": "Vishnu",
+      "studentName": "student_001",
+      "courseName": "Python Programming Roadmap",
+      "courseSlug": "python_programming_roadmap",
+      "course_name": "Python Programming Roadmap",
+      "course_slug": "python_programming_roadmap",
+      "title": "Python Programming Roadmap Diagnostic Assessment",
+      "declared_level": "intermediate",
+      "evaluated_level": "beginner",
+      "learning_goal": "",
+      "score": 1,
+      "total_questions": 5,
+      "score_percent": 20,
+      "weakTopics": [
+        "Data Structures",
+        "OOP",
+        "Error Handling",
+        "File I/O"
+      ],
+      "strongTopics": [
+        "Functions"
+      ],
+      "weak_topics": [
+        "Data Structures",
+        "OOP",
+        "Error Handling",
+        "File I/O"
+      ],
+      "strong_topics": [
+        "Functions"
+      ],
+      "question_results": [
+        {
+          "id": "q1",
+          "topic": "Data Structures",
+          "question": "Which of the following is the most efficient way to create a list of squares of numbers 1-1000 in Python?",
+          "selected_index": 0,
+          "correct_index": 1,
+          "is_correct": false,
+          "explanation": "List comprehensions are concise and faster than explicit loops."
+        },
+        {
+          "id": "q2",
+          "topic": "Functions",
+          "question": "What will be printed by the following code?\n\ndef foo(lst=[]):\n    lst.append(1)\n    print(lst)\nfoo()\nfoo()",
+          "selected_index": 1,
+          "correct_index": 1,
+          "is_correct": true,
+          "explanation": "The default list is shared between calls, so the second call appends to the same list."
+        },
+        {
+          "id": "q3",
+          "topic": "OOP",
+          "question": "Which statement about Python's Method Resolution Order (MRO) is true?",
+          "selected_index": 1,
+          "correct_index": 0,
+          "is_correct": false,
+          "explanation": "Python uses depth-first left-to-right MRO for class inheritance."
+        },
+        {
+          "id": "q4",
+          "topic": "Error Handling",
+          "question": "Which block executes when no exception occurs in a try-except statement?",
+          "selected_index": 1,
+          "correct_index": 2,
+          "is_correct": false,
+          "explanation": "The else block runs only if no exception is raised."
+        },
+        {
+          "id": "q5",
+          "topic": "File I/O",
+          "question": "Which method is best to read a text file line by line without loading the entire file into memory?",
+          "selected_index": 1,
+          "correct_index": 2,
+          "is_correct": false,
+          "explanation": "readline() reads one line at a time, keeping memory usage low."
+        }
+      ],
+      "submittedAt": "2026-12-21T12:23:24.838281+00:00"
+    },
+    "Vishnu::__latest__": {
+      "assessment_id": "assess_0cf7857aed90",
+      "user_id": "Vishnu",
+      "studentName": "student_001",
+      "courseName": "Python Programming Roadmap",
+      "courseSlug": "python_programming_roadmap",
+      "course_name": "Python Programming Roadmap",
+      "course_slug": "python_programming_roadmap",
+      "title": "Python Programming Roadmap Diagnostic Assessment",
+      "declared_level": "intermediate",
+      "evaluated_level": "beginner",
+      "learning_goal": "",
+      "score": 1,
+      "total_questions": 5,
+      "score_percent": 20,
+      "weakTopics": [
+        "Data Structures",
+        "OOP",
+        "Error Handling",
+        "File I/O"
+      ],
+      "strongTopics": [
+        "Functions"
+      ],
+      "weak_topics": [
+        "Data Structures",
+        "OOP",
+        "Error Handling",
+        "File I/O"
+      ],
+      "strong_topics": [
+        "Functions"
+      ],
+      "question_results": [
+        {
+          "id": "q1",
+          "topic": "Data Structures",
+          "question": "Which of the following is the most efficient way to create a list of squares of numbers 1-1000 in Python?",
+          "selected_index": 0,
+          "correct_index": 1,
+          "is_correct": false,
+          "explanation": "List comprehensions are concise and faster than explicit loops."
+        },
+        {
+          "id": "q2",
+          "topic": "Functions",
+          "question": "What will be printed by the following code?\n\ndef foo(lst=[]):\n    lst.append(1)\n    print(lst)\nfoo()\nfoo()",
+          "selected_index": 1,
+          "correct_index": 1,
+          "is_correct": true,
+          "explanation": "The default list is shared between calls, so the second call appends to the same list."
+        },
+        {
+          "id": "q3",
+          "topic": "OOP",
+          "question": "Which statement about Python's Method Resolution Order (MRO) is true?",
+          "selected_index": 1,
+          "correct_index": 0,
+          "is_correct": false,
+          "explanation": "Python uses depth-first left-to-right MRO for class inheritance."
+        },
+        {
+          "id": "q4",
+          "topic": "Error Handling",
+          "question": "Which block executes when no exception occurs in a try-except statement?",
+          "selected_index": 1,
+          "correct_index": 2,
+          "is_correct": false,
+          "explanation": "The else block runs only if no exception is raised."
+        },
+        {
+          "id": "q5",
+          "topic": "File I/O",
+          "question": "Which method is best to read a text file line by line without loading the entire file into memory?",
+          "selected_index": 1,
+          "correct_index": 2,
+          "is_correct": false,
+          "explanation": "readline() reads one line at a time, keeping memory usage low."
+        }
+      ],
+      "submittedAt": "2026-12-21T12:23:24.838281+00:00"
+    }
+  },
+  "assessment_sessions": {
+    "assess_0f0dd7aa9293": {
+      "assessment_id": "assess_0f0dd7aa9293",
+      "user_id": "admin",
+      "course_title": "FastAPI Backend Development",
+      "course_slug": "fastapi_backend_development",
+      "skill_level": "intermediate",
+      "learning_goal": "",
+      "questions": [
+        {
+          "id": "q1",
+          "topic": "FastAPI Setup",
+          "difficulty": "intermediate",
+          "question": "Which command correctly installs FastAPI and Uvicorn?",
+          "options": [
+            "pip install fastapi uvicorn",
+            "pip install fastapi uvicorn[standard]",
+            "pip install fastapi uvicorn --upgrade",
+            "pip install fastapi uvicorn==0.15.0"
+          ],
+          "correct_index": 0,
+          "explanation": "pip install fastapi uvicorn installs both packages needed to run a FastAPI app."
+        },
+        {
+          "id": "q2",
+          "topic": "Pydantic Validation",
+          "difficulty": "intermediate",
+          "question": "Which Pydantic Field constraint ensures a string has a minimum length of 5?",
+          "options": [
+            "Field(..., min=5)",
+            "Field(..., min_length=5)",
+            "Field(..., min_length=5, max_length=10)",
+            "Field(..., min=5, max=10)"
+          ],
+          "correct_index": 1,
+          "explanation": "Field(..., min_length=5) enforces a minimum string length of 5 characters."
+        },
+        {
+          "id": "q3",
+          "topic": "Async Streaming",
+          "difficulty": "intermediate",
+          "question": "Which FastAPI response class is used for Server\u2011Sent Events?",
+          "options": [
+            "JSONResponse",
+            "Response",
+            "StreamingResponse",
+            "FileResponse"
+          ],
+          "correct_index": 2,
+          "explanation": "StreamingResponse streams data to the client, making it suitable for SSE."
+        },
+        {
+          "id": "q4",
+          "topic": "OpenAPI Docs",
+          "difficulty": "intermediate",
+          "question": "How can you customize the OpenAPI title of a FastAPI app?",
+          "options": [
+            "app.title = \"My API\"",
+            "app.openapi_title = \"My API\"",
+            "app.openapi = {\"title\": \"My API\"}",
+            "app = FastAPI(title=\"My API\")"
+          ],
+          "correct_index": 3,
+          "explanation": "Passing title to FastAPI constructor sets the OpenAPI title."
+        },
+        {
+          "id": "q5",
+          "topic": "LLM Integration",
+          "difficulty": "intermediate",
+          "question": "Which FastAPI dependency is commonly used to inject an async LLM client into path operations?",
+          "options": [
+            "Depends(get_llm)",
+            "Depends(get_llm_client)",
+            "Depends(llm_client)",
+            "Depends(LLMClient)"
+          ],
+          "correct_index": 1,
+          "explanation": "Depends(get_llm_client) injects the async LLM client into the endpoint."
+        }
+      ],
+      "created_at": "2026-12-19T07:44:11.467791+00:00"
+    },
+    "assess_06e798b8fed1": {
+      "assessment_id": "assess_06e798b8fed1",
+      "user_id": "admin",
+      "course_title": "FastAPI Backend Development",
+      "course_slug": "fastapi_backend_development",
+      "skill_level": "intermediate",
+      "learning_goal": "",
+      "questions": [
+        {
+          "id": "q1",
+          "topic": "FastAPI Setup",
+          "difficulty": "intermediate",
+          "question": "Which command installs FastAPI and Uvicorn for a new project?",
+          "options": [
+            "pip install fastapi",
+            "pip install fastapi uvicorn",
+            "pip install uvicorn",
+            "pip install fastapi==0.70.0 uvicorn==0.15.0"
+          ],
+          "correct_index": 1,
+          "explanation": "Because installing both FastAPI and Uvicorn together ensures the app can run with the ASGI server."
+        },
+        {
+          "id": "q2",
+          "topic": "Path Parameters",
+          "difficulty": "intermediate",
+          "question": "Which syntax correctly captures a path parameter named 'item_id' in a FastAPI route?",
+          "options": [
+            "@app.get('/items/{item_id}')",
+            "@app.get('/items/item_id')",
+            "@app.get('/items/{id}')",
+            "@app.get('/items/item_id/')"
+          ],
+          "correct_index": 0,
+          "explanation": "The curly braces syntax tells FastAPI to capture that segment as a path parameter."
+        },
+        {
+          "id": "q3",
+          "topic": "Pydantic Validation",
+          "difficulty": "intermediate",
+          "question": "Which Pydantic Field constraint ensures a string has a maximum length of 50?",
+          "options": [
+            "Field(max=50)",
+            "Field(length=50)",
+            "Field(max_len=50)",
+            "Field(max_length=50)"
+          ],
+          "correct_index": 3,
+          "explanation": "Field(max_length=50) is the correct Pydantic constraint for limiting string length."
+        },
+        {
+          "id": "q4",
+          "topic": "StreamingResponse",
+          "difficulty": "intermediate",
+          "question": "Which FastAPI class is used to stream server-sent events?",
+          "options": [
+            "Response",
+            "JSONResponse",
+            "StreamingResponse",
+            "PlainTextResponse"
+          ],
+          "correct_index": 2,
+          "explanation": "StreamingResponse is designed to send data incrementally to the client."
+        },
+        {
+          "id": "q5",
+          "topic": "LLM Integration",
+          "difficulty": "intermediate",
+          "question": "In an async generator for LLM streaming, what keyword must precede the function definition?",
+          "options": [
+            "def",
+            "async",
+            "await",
+            "yield"
+          ],
+          "correct_index": 1,
+          "explanation": "The async keyword marks the function as asynchronous, enabling await inside."
+        }
+      ],
+      "created_at": "2026-12-19T11:36:44.183746+00:00"
+    },
+    "assess_9082c15ead75": {
+      "assessment_id": "assess_9082c15ead75",
+      "user_id": "admin",
+      "course_title": "Python Roadmap: A 12-Month Learning Path | DataCamp",
+      "course_slug": "python_roadmap_a_12_month_learning_path_datacamp",
+      "skill_level": "beginner",
+      "learning_goal": "",
+      "questions": [
+        {
+          "id": "q1",
+          "topic": "Foundational Python",
+          "difficulty": "beginner",
+          "question": "Which of the following is a valid Python variable name?",
+          "options": [
+            "1stVar",
+            "first_var",
+            "first-var",
+            "FirstVar"
+          ],
+          "correct_index": 1,
+          "explanation": "Python variable names must start with a letter or underscore and contain only letters, digits, or underscores."
+        },
+        {
+          "id": "q2",
+          "topic": "Control Structures",
+          "difficulty": "beginner",
+          "question": "What will be printed by the following code snippet? `for i in range(3): print(i)`",
+          "options": [
+            "0 1 2",
+            "1 2 3",
+            "0 1 2 3",
+            "Error"
+          ],
+          "correct_index": 0,
+          "explanation": "range(3) generates numbers 0,1,2, which are printed."
+        },
+        {
+          "id": "q3",
+          "topic": "Functions",
+          "difficulty": "beginner",
+          "question": "Which keyword is used to define a function in Python?",
+          "options": [
+            "func",
+            "def",
+            "function",
+            "lambda"
+          ],
+          "correct_index": 2,
+          "explanation": "The `def` keyword introduces a function definition."
+        },
+        {
+          "id": "q4",
+          "topic": "Data Structures",
+          "difficulty": "beginner",
+          "question": "Which of the following is an immutable sequence type in Python?",
+          "options": [
+            "list",
+            "tuple",
+            "dict",
+            "set"
+          ],
+          "correct_index": 3,
+          "explanation": "Tuples are immutable, unlike lists, dicts, and sets."
+        },
+        {
+          "id": "q5",
+          "topic": "Modules",
+          "difficulty": "beginner",
+          "question": "How do you import the `math` module in Python?",
+          "options": [
+            "import math",
+            "include math",
+            "require math",
+            "using math"
+          ],
+          "correct_index": 0,
+          "explanation": "The `import` statement loads the module into the namespace."
+        }
+      ],
+      "created_at": "2026-12-19T11:44:23.686683+00:00"
+    },
+    "assess_d1ebc33c2e44": {
+      "assessment_id": "assess_d1ebc33c2e44",
+      "user_id": "admin",
+      "course_title": "admin",
+      "course_slug": "admin",
+      "skill_level": "beginner",
+      "learning_goal": "",
+      "questions": [
+        {
+          "id": "q1",
+          "topic": "User Management",
+          "difficulty": "beginner",
+          "question": "Which command is used to add a new user in Linux?",
+          "options": [
+            "useradd",
+            "adduser",
+            "newuser",
+            "createuser"
+          ],
+          "correct_index": 0,
+          "explanation": "useradd is the standard command to create a new user account."
+        },
+        {
+          "id": "q2",
+          "topic": "System Settings",
+          "difficulty": "beginner",
+          "question": "Which file stores the system's hostname in most Linux distributions?",
+          "options": [
+            "/etc/hosts",
+            "/etc/hostname",
+            "/etc/sysconfig/network",
+            "/etc/hostname.conf"
+          ],
+          "correct_index": 1,
+          "explanation": "The /etc/hostname file contains the system's hostname."
+        },
+        {
+          "id": "q3",
+          "topic": "Backup Procedures",
+          "difficulty": "beginner",
+          "question": "What is the primary purpose of a full backup?",
+          "options": [
+            "To copy only changed files",
+            "To delete old files",
+            "To copy all files regardless of changes",
+            "To compress files"
+          ],
+          "correct_index": 2,
+          "explanation": "A full backup copies every file so a complete system image can be restored."
+        },
+        {
+          "id": "q4",
+          "topic": "Access Control",
+          "difficulty": "beginner",
+          "question": "Which command is used to change file permissions in Linux?",
+          "options": [
+            "chown",
+            "chgrp",
+            "chmodset",
+            "chmod"
+          ],
+          "correct_index": 3,
+          "explanation": "chmod modifies the permission bits of a file or directory."
+        },
+        {
+          "id": "q5",
+          "topic": "Monitoring Tools",
+          "difficulty": "beginner",
+          "question": "Which tool displays real-time system resource usage?",
+          "options": [
+            "top",
+            "ps",
+            "df",
+            "du"
+          ],
+          "correct_index": 0,
+          "explanation": "top shows live CPU, memory, and process statistics."
+        }
+      ],
+      "created_at": "2026-12-19T12:10:52.691723+00:00"
+    },
+    "assess_5be5ac0a59b0": {
+      "assessment_id": "assess_5be5ac0a59b0",
+      "user_id": "student_theme_1797845378",
+      "course_title": "FastAPI Backend Development",
+      "course_slug": "fastapi_backend_development",
+      "skill_level": "intermediate",
+      "learning_goal": "",
+      "questions": [
+        {
+          "id": "q1",
+          "topic": "FastAPI Path Params",
+          "difficulty": "intermediate",
+          "question": "Which FastAPI decorator correctly captures a path parameter named `item_id` in the URL `/items/{item_id}`?",
+          "options": [
+            "@app.get(\"/items/{item_id}\") def read_item(item_id: int): ...",
+            "@app.get(\"/items/{item_id}\") def read_item(item_id: str): ...",
+            "@app.get(\"/items/{item_id}\") def read_item(item_id: Path(...)): ...",
+            "@app.get(\"/items/{item_id}\") def read_item(item_id: Query(...)): ..."
+          ],
+          "correct_index": 2,
+          "explanation": "Using Path(...) explicitly declares the parameter as a path dependency."
+        },
+        {
+          "id": "q2",
+          "topic": "Pydantic Field Constraints",
+          "difficulty": "intermediate",
+          "question": "Which Field constraint ensures a string field `name` has a minimum length of 3 characters?",
+          "options": [
+            "Field(..., min_length=3)",
+            "Field(..., min=3)",
+            "Field(..., min_length=3, max_length=50)",
+            "Field(..., min=3, max=50)"
+          ],
+          "correct_index": 0,
+          "explanation": "min_length sets the minimum string length in Pydantic."
+        },
+        {
+          "id": "q3",
+          "topic": "StreamingResponse SSE",
+          "difficulty": "intermediate",
+          "question": "What FastAPI class is used to return a Server\u2011Sent Events stream?",
+          "options": [
+            "JSONResponse",
+            "StreamingResponse",
+            "Response",
+            "HTMLResponse"
+          ],
+          "correct_index": 1,
+          "explanation": "StreamingResponse streams data to the client, suitable for SSE."
+        },
+        {
+          "id": "q4",
+          "topic": "LLM Backend Integration",
+          "difficulty": "intermediate",
+          "question": "Which library is commonly used to interface a vector database with FastAPI for RAG?",
+          "options": [
+            "SQLAlchemy",
+            "LangChain",
+            "Pandas",
+            "NumPy"
+          ],
+          "correct_index": 1,
+          "explanation": "LangChain provides connectors for vector stores in RAG workflows."
+        },
+        {
+          "id": "q5",
+          "topic": "Async Generators",
+          "difficulty": "intermediate",
+          "question": "How do you declare an async generator function in Python?",
+          "options": [
+            "def gen(): async for ...",
+            "async def gen(): yield ...",
+            "async def gen(): async for ... yield ...",
+            "def gen(): yield ..."
+          ],
+          "correct_index": 2,
+          "explanation": "async def with async for and yield creates an async generator."
+        }
+      ],
+      "created_at": "2026-12-21T09:30:13.753916+00:00"
+    },
+    "assess_c4a59a35751d": {
+      "assessment_id": "assess_c4a59a35751d",
+      "user_id": "student_theme_1797846141",
+      "course_title": "FastAPI Backend Development",
+      "course_slug": "fastapi_backend_development",
+      "skill_level": "intermediate",
+      "learning_goal": "",
+      "questions": [
+        {
+          "id": "q1",
+          "topic": "FastAPI Setup",
+          "difficulty": "intermediate",
+          "question": "Which command installs FastAPI and Uvicorn?",
+          "options": [
+            "pip install fastapi",
+            "pip install fastapi uvicorn",
+            "pip install uvicorn",
+            "pip install fastapi[all]"
+          ],
+          "correct_index": 1,
+          "explanation": "pip install fastapi uvicorn installs both packages in one command."
+        },
+        {
+          "id": "q2",
+          "topic": "Path Operations",
+          "difficulty": "intermediate",
+          "question": "Which decorator defines a POST endpoint at \"/items/\"?",
+          "options": [
+            "@app.get(\"/items/\")",
+            "@app.put(\"/items/\")",
+            "@app.patch(\"/items/\")",
+            "@app.post(\"/items/\")"
+          ],
+          "correct_index": 3,
+          "explanation": "The @app.post decorator registers a POST endpoint."
+        },
+        {
+          "id": "q3",
+          "topic": "Pydantic Models",
+          "difficulty": "intermediate",
+          "question": "Which field constraint ensures a string length between 3 and 10?",
+          "options": [
+            "Field(min_length=3, max_length=10)",
+            "Field(min=3, max=10)",
+            "Field(length=3..10)",
+            "Field(min=3, max=10)"
+          ],
+          "correct_index": 0,
+          "explanation": "Field(min_length=3, max_length=10) enforces the length constraint."
+        },
+        {
+          "id": "q4",
+          "topic": "Request Validation",
+          "difficulty": "intermediate",
+          "question": "What HTTP status code is returned when a Pydantic validation error occurs?",
+          "options": [
+            "200",
+            "400",
+            "422",
+            "500"
+          ],
+          "correct_index": 2,
+          "explanation": "FastAPI returns 422 Unprocessable Entity for validation errors."
+        },
+        {
+          "id": "q5",
+          "topic": "Async Streaming",
+          "difficulty": "intermediate",
+          "question": "Which FastAPI response class streams data to the client?",
+          "options": [
+            "JSONResponse",
+            "StreamingResponse",
+            "Response",
+            "FileResponse"
+          ],
+          "correct_index": 1,
+          "explanation": "StreamingResponse streams data asynchronously to the client."
+        }
+      ],
+      "created_at": "2026-12-21T09:42:44.039959+00:00"
+    },
+    "assess_68fc02f9c0d7": {
+      "assessment_id": "assess_68fc02f9c0d7",
+      "user_id": "student_vert_1797847752",
+      "course_title": "FastAPI Backend Development",
+      "course_slug": "fastapi_backend_development",
+      "skill_level": "beginner",
+      "learning_goal": "",
+      "questions": [
+        {
+          "id": "q1",
+          "topic": "FastAPI Setup",
+          "difficulty": "beginner",
+          "question": "Which command installs FastAPI and Uvicorn together?",
+          "options": [
+            "pip install fastapi uvicorn",
+            "pip install fastapi",
+            "pip install uvicorn",
+            "pip install fastapi uvicorn[standard]"
+          ],
+          "correct_index": 0,
+          "explanation": "The command pip install fastapi uvicorn installs both packages needed to run a FastAPI app."
+        },
+        {
+          "id": "q2",
+          "topic": "Path Parameters",
+          "difficulty": "beginner",
+          "question": "How do you define a path parameter in a FastAPI route?",
+          "options": [
+            "Use a query parameter in the URL",
+            "Use a path variable in the function signature",
+            "Send the value in the request body",
+            "Include it in the header"
+          ],
+          "correct_index": 1,
+          "explanation": "FastAPI extracts path parameters directly from the function signature matching the URL path."
+        },
+        {
+          "id": "q3",
+          "topic": "Pydantic Validation",
+          "difficulty": "beginner",
+          "question": "Which Pydantic Field constraint ensures a string has at least 5 characters?",
+          "options": [
+            "Field(min_length=5)",
+            "Field(max_length=5)",
+            "Field(regex=\"^.{5}$\")",
+            "Field(gt=5)"
+          ],
+          "correct_index": 2,
+          "explanation": "Field(min_length=5) enforces a minimum length of 5 characters on the string."
+        },
+        {
+          "id": "q4",
+          "topic": "StreamingResponse",
+          "difficulty": "beginner",
+          "question": "What is the primary purpose of StreamingResponse in FastAPI?",
+          "options": [
+            "To send static files",
+            "To stream large responses",
+            "To handle websockets",
+            "To validate requests"
+          ],
+          "correct_index": 3,
+          "explanation": "StreamingResponse streams data incrementally, ideal for large or continuous responses."
+        },
+        {
+          "id": "q5",
+          "topic": "LLM Integration",
+          "difficulty": "beginner",
+          "question": "Which async feature is used to implement Server\u2011Sent Events in FastAPI?",
+          "options": [
+            "async def",
+            "await",
+            "async generator",
+            "sync function"
+          ],
+          "correct_index": 0,
+          "explanation": "An async generator yields events for Server\u2011Sent Events, enabling streaming to the client."
+        }
+      ],
+      "created_at": "2026-12-21T10:09:30.985112+00:00"
+    },
+    "assess_cc3e594e3039": {
+      "assessment_id": "assess_cc3e594e3039",
+      "user_id": "student_vert_1797847903",
+      "course_title": "FastAPI Backend Development",
+      "course_slug": "fastapi_backend_development",
+      "skill_level": "beginner",
+      "learning_goal": "",
+      "questions": [
+        {
+          "id": "q1",
+          "topic": "FastAPI Setup",
+          "difficulty": "beginner",
+          "question": "Which command installs FastAPI and Uvicorn?",
+          "options": [
+            "pip install fastapi uvicorn",
+            "pip install fastapi, uvicorn",
+            "pip install uvicorn fastapi",
+            "pip install fastapi-uvicorn"
+          ],
+          "correct_index": 0,
+          "explanation": "pip install fastapi uvicorn is the correct command to install both packages."
+        },
+        {
+          "id": "q2",
+          "topic": "Path Parameters",
+          "difficulty": "beginner",
+          "question": "How do you define a path parameter in a FastAPI route?",
+          "options": [
+            "def route(id: int): ...",
+            "def route(id: int = Path(...)): ...",
+            "def route(id: int = Query(...)): ...",
+            "def route(id: int = Body(...)): ..."
+          ],
+          "correct_index": 1,
+          "explanation": "Using Path(...) marks the parameter as a path variable."
+        },
+        {
+          "id": "q3",
+          "topic": "Pydantic Validation",
+          "difficulty": "beginner",
+          "question": "Which BaseModel field constraint ensures a string has at least 3 characters?",
+          "options": [
+            "Field(..., min=3)",
+            "Field(..., max_length=3)",
+            "Field(..., min_length=3)",
+            "Field(..., length=3)"
+          ],
+          "correct_index": 2,
+          "explanation": "min_length=3 ensures the string has at least three characters."
+        },
+        {
+          "id": "q4",
+          "topic": "StreamingResponse",
+          "difficulty": "beginner",
+          "question": "Which FastAPI class is used to send a server-sent event stream?",
+          "options": [
+            "Response",
+            "JSONResponse",
+            "TextResponse",
+            "StreamingResponse"
+          ],
+          "correct_index": 3,
+          "explanation": "StreamingResponse is the class that streams data to the client."
+        },
+        {
+          "id": "q5",
+          "topic": "LLM Integration",
+          "difficulty": "beginner",
+          "question": "Which function is commonly used to generate a response from an LLM in FastAPI?",
+          "options": [
+            "llm.generate_response",
+            "llm.chat_completion",
+            "llm.get_answer",
+            "llm.run_query"
+          ],
+          "correct_index": 0,
+          "explanation": "llm.generate_response is the typical method to obtain a response from an LLM."
+        }
+      ],
+      "created_at": "2026-12-21T10:12:09.624843+00:00"
+    },
+    "assess_b9df37296e25": {
+      "assessment_id": "assess_b9df37296e25",
+      "user_id": "student_vert_1797848034",
+      "course_title": "FastAPI Backend Development",
+      "course_slug": "fastapi_backend_development",
+      "skill_level": "beginner",
+      "learning_goal": "",
+      "questions": [
+        {
+          "id": "q1",
+          "topic": "FastAPI Setup",
+          "difficulty": "beginner",
+          "question": "Which command installs FastAPI and Uvicorn?",
+          "options": [
+            "pip install fastapi uvicorn",
+            "pip install uvicorn fastapi",
+            "pip install fastapi",
+            "pip install uvicorn"
+          ],
+          "correct_index": 0,
+          "explanation": "pip install fastapi uvicorn installs both packages."
+        },
+        {
+          "id": "q2",
+          "topic": "Path Operations",
+          "difficulty": "beginner",
+          "question": "Which decorator defines a GET endpoint at path \"/items/{item_id}\"?",
+          "options": [
+            "@app.post(\"/items/{item_id}\")",
+            "@app.get(\"/items/{item_id}\")",
+            "@app.put(\"/items/{item_id}\")",
+            "@app.delete(\"/items/{item_id}\")"
+          ],
+          "correct_index": 1,
+          "explanation": "@app.get creates a GET endpoint."
+        },
+        {
+          "id": "q3",
+          "topic": "Pydantic Models",
+          "difficulty": "beginner",
+          "question": "Which class should you inherit to create a request schema?",
+          "options": [
+            "Schema",
+            "Model",
+            "BaseRequest",
+            "BaseModel"
+          ],
+          "correct_index": 3,
+          "explanation": "Pydantic schemas inherit from BaseModel."
+        },
+        {
+          "id": "q4",
+          "topic": "Request Validation",
+          "difficulty": "beginner",
+          "question": "Which HTTP status code indicates successful creation of a resource?",
+          "options": [
+            "200",
+            "201",
+            "400",
+            "404"
+          ],
+          "correct_index": 1,
+          "explanation": "201 means resource created."
+        },
+        {
+          "id": "q5",
+          "topic": "Async Streaming",
+          "difficulty": "beginner",
+          "question": "Which FastAPI response class streams data to the client?",
+          "options": [
+            "JSONResponse",
+            "HTMLResponse",
+            "StreamingResponse",
+            "PlainTextResponse"
+          ],
+          "correct_index": 2,
+          "explanation": "StreamingResponse streams data asynchronously."
+        }
+      ],
+      "created_at": "2026-12-21T10:14:14.169298+00:00"
+    },
+    "assess_1b7de8c639d1": {
+      "assessment_id": "assess_1b7de8c639d1",
+      "user_id": "admin",
+      "course_title": "FastAPI Backend Development",
+      "course_slug": "fastapi_backend_development",
+      "skill_level": "beginner",
+      "learning_goal": "",
+      "questions": [
+        {
+          "id": "q1",
+          "topic": "FastAPI Setup",
+          "difficulty": "beginner",
+          "question": "Which command installs FastAPI and Uvicorn?",
+          "options": [
+            "pip install fastapi uvicorn",
+            "pip install fastapi",
+            "pip install uvicorn",
+            "pip install fastapi==0.70.0"
+          ],
+          "correct_index": 0,
+          "explanation": "The command pip install fastapi uvicorn installs both packages."
+        },
+        {
+          "id": "q2",
+          "topic": "Path Parameters",
+          "difficulty": "beginner",
+          "question": "How do you define a path parameter in FastAPI?",
+          "options": [
+            "def endpoint(id: int):",
+            "def endpoint(id: str):",
+            "def endpoint(id: int = Path(...)):",
+            "def endpoint(id: int = Query(...)):"
+          ],
+          "correct_index": 2,
+          "explanation": "Using Path(...) declares a path parameter with validation."
+        },
+        {
+          "id": "q3",
+          "topic": "Pydantic Models",
+          "difficulty": "beginner",
+          "question": "Which class should you inherit from to create a request schema?",
+          "options": [
+            "Schema",
+            "BaseModel",
+            "Model",
+            "Data"
+          ],
+          "correct_index": 1,
+          "explanation": "Pydantic schemas inherit from BaseModel."
+        },
+        {
+          "id": "q4",
+          "topic": "Field Constraints",
+          "difficulty": "beginner",
+          "question": "How do you enforce a minimum length of 3 on a string field in Pydantic?",
+          "options": [
+            "Field(..., min=3)",
+            "Field(..., min=3)",
+            "Field(..., min_length=3)",
+            "Field(..., min_length='3')"
+          ],
+          "correct_index": 2,
+          "explanation": "min_length=3 sets the minimum string length."
+        },
+        {
+          "id": "q5",
+          "topic": "Async Streaming",
+          "difficulty": "beginner",
+          "question": "Which FastAPI response class is used for Server-Sent Events?",
+          "options": [
+            "JSONResponse",
+            "HTMLResponse",
+            "PlainTextResponse",
+            "StreamingResponse"
+          ],
+          "correct_index": 3,
+          "explanation": "StreamingResponse supports Server-Sent Events."
+        }
+      ],
+      "created_at": "2026-12-21T10:40:48.176078+00:00"
+    },
+    "assess_d09b95f8f255": {
+      "assessment_id": "assess_d09b95f8f255",
+      "user_id": "student_tutor_1797850561",
+      "course_title": "FastAPI Backend Development",
+      "course_slug": "fastapi_backend_development",
+      "skill_level": "intermediate",
+      "learning_goal": "",
+      "questions": [
+        {
+          "id": "q1",
+          "topic": "FastAPI Setup",
+          "difficulty": "intermediate",
+          "question": "Which command correctly starts a FastAPI application using Uvicorn on host 0.0.0.0 and port 8000?",
+          "options": [
+            "uvicorn main:app --port 8000",
+            "uvicorn main:app --host 0.0.0.0 --port 8000",
+            "uvicorn app.main:app --host 0.0.0.0 --port 8000",
+            "uvicorn main:app --host localhost --port 8000"
+          ],
+          "correct_index": 1,
+          "explanation": "The command specifies host 0.0.0.0 and port 8000 to expose the app externally."
+        },
+        {
+          "id": "q2",
+          "topic": "Path Parameters",
+          "difficulty": "intermediate",
+          "question": "In FastAPI, how do you declare a path parameter named 'item_id' that must be an integer?",
+          "options": [
+            "@app.get(\"/items/{item_id}\") async def read_item(item_id: str):...",
+            "@app.get(\"/items/{item_id}\") async def read_item(item_id: int):...",
+            "@app.get(\"/items/{item_id}\") async def read_item(item_id: int = Path(...)):...",
+            "@app.get(\"/items/{item_id}\") async def read_item(item_id: int = Query(...)):..."
+          ],
+          "correct_index": 0,
+          "explanation": "FastAPI infers the type from the function signature, so int ensures integer validation."
+        },
+        {
+          "id": "q3",
+          "topic": "Pydantic Validation",
+          "difficulty": "intermediate",
+          "question": "Which Field constraint ensures a string field 'name' has a minimum length of 3 characters?",
+          "options": [
+            "Field(..., min=3)",
+            "Field(..., min_length=3, max_length=50)",
+            "Field(..., min=3, max=50)",
+            "Field(..., min_length=3)"
+          ],
+          "correct_index": 3,
+          "explanation": "min_length enforces the minimum string length."
+        },
+        {
+          "id": "q4",
+          "topic": "Async Streaming",
+          "difficulty": "intermediate",
+          "question": "Which FastAPI response class is used to stream data asynchronously to the client?",
+          "options": [
+            "JSONResponse",
+            "Response",
+            "StreamingResponse",
+            "TextResponse"
+          ],
+          "correct_index": 2,
+          "explanation": "StreamingResponse streams data from an async generator to the client."
+        },
+        {
+          "id": "q5",
+          "topic": "LLM Backend",
+          "difficulty": "intermediate",
+          "question": "When integrating an LLM with FastAPI, which pattern is most suitable for handling large streaming responses?",
+          "options": [
+            "Use an async generator with StreamingResponse",
+            "Return a list of strings",
+            "Use a synchronous generator",
+            "Send a single JSON payload"
+          ],
+          "correct_index": 0,
+          "explanation": "Async generators with StreamingResponse allow real-time streaming of LLM tokens."
+        }
+      ],
+      "created_at": "2026-12-21T10:56:21.511436+00:00"
+    },
+    "assess_2abfde8caebf": {
+      "assessment_id": "assess_2abfde8caebf",
+      "user_id": "student_tutor_1797850730",
+      "course_title": "FastAPI Backend Development",
+      "course_slug": "fastapi_backend_development",
+      "skill_level": "intermediate",
+      "learning_goal": "",
+      "questions": [
+        {
+          "id": "q1",
+          "topic": "FastAPI Setup",
+          "difficulty": "intermediate",
+          "question": "Which command correctly installs FastAPI and Uvicorn for development?",
+          "options": [
+            "pip install fastapi uvicorn",
+            "pip install fastapi==0.0.1 uvicorn",
+            "pip install fastapi uvicorn --upgrade",
+            "pip install uvicorn fastapi"
+          ],
+          "correct_index": 0,
+          "explanation": "pip install fastapi uvicorn is the standard command to install both packages."
+        },
+        {
+          "id": "q2",
+          "topic": "Pydantic Validation",
+          "difficulty": "intermediate",
+          "question": "What will happen if a request body fails Pydantic validation in FastAPI?",
+          "options": [
+            "200 OK with empty body",
+            "422 Unprocessable Entity with details",
+            "500 Internal Server Error",
+            "404 Not Found"
+          ],
+          "correct_index": 1,
+          "explanation": "FastAPI returns a 422 status with validation errors when Pydantic validation fails."
+        },
+        {
+          "id": "q3",
+          "topic": "Async Streaming",
+          "difficulty": "intermediate",
+          "question": "Which FastAPI response type is used for Server-Sent Events (SSE)?",
+          "options": [
+            "JSONResponse",
+            "HTMLResponse",
+            "StreamingResponse",
+            "PlainTextResponse"
+          ],
+          "correct_index": 2,
+          "explanation": "StreamingResponse streams data, suitable for SSE."
+        },
+        {
+          "id": "q4",
+          "topic": "OpenAPI Docs",
+          "difficulty": "intermediate",
+          "question": "How can you customize the OpenAPI title in FastAPI?",
+          "options": [
+            "modify docs_url",
+            "change docs_path",
+            "set openapi_url",
+            "set title in FastAPI constructor"
+          ],
+          "correct_index": 3,
+          "explanation": "Passing title to FastAPI constructor sets the OpenAPI title."
+        },
+        {
+          "id": "q5",
+          "topic": "LLM Integration",
+          "difficulty": "intermediate",
+          "question": "Which function is typically used to stream LLM responses in an async FastAPI endpoint?",
+          "options": [
+            "async def stream_response():",
+            "async def get_response():",
+            "async def generate():",
+            "async def produce():"
+          ],
+          "correct_index": 0,
+          "explanation": "The async generator function yields chunks for streaming."
+        }
+      ],
+      "created_at": "2026-12-21T10:59:07.178581+00:00"
+    },
+    "assess_0cf7857aed90": {
+      "assessment_id": "assess_0cf7857aed90",
+      "user_id": "Vishnu",
+      "course_title": "Python Programming",
+      "course_slug": "python_programming",
+      "skill_level": "intermediate",
+      "learning_goal": "",
+      "questions": [
+        {
+          "id": "q1",
+          "topic": "Data Structures",
+          "difficulty": "intermediate",
+          "question": "Which of the following is the most efficient way to create a list of squares of numbers 1-1000 in Python?",
+          "options": [
+            "Use a for loop with append",
+            "Use a list comprehension",
+            "Use map with lambda",
+            "Use a generator expression and list()"
+          ],
+          "correct_index": 1,
+          "explanation": "List comprehensions are concise and faster than explicit loops."
+        },
+        {
+          "id": "q2",
+          "topic": "Functions",
+          "difficulty": "intermediate",
+          "question": "What will be printed by the following code?\n\ndef foo(lst=[]):\n    lst.append(1)\n    print(lst)\nfoo()\nfoo()",
+          "options": [
+            "[1] [1]",
+            "[1] [1,1]",
+            "[1,1] [1,1]",
+            "[1,1] [1]"
+          ],
+          "correct_index": 1,
+          "explanation": "The default list is shared between calls, so the second call appends to the same list."
+        },
+        {
+          "id": "q3",
+          "topic": "OOP",
+          "difficulty": "intermediate",
+          "question": "Which statement about Python's Method Resolution Order (MRO) is true?",
+          "options": [
+            "MRO is depth-first left-to-right",
+            "MRO is breadth-first",
+            "MRO is depth-first right-to-left",
+            "MRO is determined by __mro__ attribute only"
+          ],
+          "correct_index": 0,
+          "explanation": "Python uses depth-first left-to-right MRO for class inheritance."
+        },
+        {
+          "id": "q4",
+          "topic": "Error Handling",
+          "difficulty": "intermediate",
+          "question": "Which block executes when no exception occurs in a try-except statement?",
+          "options": [
+            "except",
+            "try",
+            "else",
+            "finally"
+          ],
+          "correct_index": 2,
+          "explanation": "The else block runs only if no exception is raised."
+        },
+        {
+          "id": "q5",
+          "topic": "File I/O",
+          "difficulty": "intermediate",
+          "question": "Which method is best to read a text file line by line without loading the entire file into memory?",
+          "options": [
+            "read()",
+            "readlines()",
+            "readline()",
+            "read().splitlines()"
+          ],
+          "correct_index": 2,
+          "explanation": "readline() reads one line at a time, keeping memory usage low."
+        }
+      ],
+      "created_at": "2026-12-21T12:23:08.411346+00:00"
+    }
+  }
 }

@@ -259,11 +259,11 @@ class HybridRetrieval:
         if not query or not query.strip() or top_k <= 0:
             return []
 
-        candidate_k = max(top_k * 6, 12)
+        candidate_k = max(top_k * 3, 15)
         dense_results = self.search_dense(query, top_k=candidate_k, filters=filters)
         sparse_results = self.search_sparse(query, top_k=candidate_k, filters=filters)
 
-        fused = self._rrf_fuse(dense_results, sparse_results)
+        fused = self._rrf_fuse(dense_results, sparse_results)[:20]
         reranked = self._rerank(query, fused, score_threshold=score_threshold)
         return [self._format_result(hit) for hit in reranked[:top_k]]
 

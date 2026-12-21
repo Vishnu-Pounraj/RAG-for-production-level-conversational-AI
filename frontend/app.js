@@ -5,14 +5,14 @@
 
   const defaultBaseUrl =
     window.location.protocol === "file:" ? "http://127.0.0.1:8000" : window.location.origin;
+  const isAdminRoute = window.location.pathname.replace(/\/+$/, "") === "/admin";
 
   const els = {
+    healthPill: document.getElementById("healthPill"),
     healthDot: document.getElementById("healthDot"),
     healthText: document.getElementById("healthText"),
     chatTitle: document.getElementById("chatTitle"),
     sessionMeta: document.getElementById("sessionMeta"),
-    tabLearningHub: document.getElementById("tabLearningHub"),
-    tabFullChat: document.getElementById("tabFullChat"),
     courseProgressPct: document.getElementById("courseProgressPct"),
     themeToggleBtn: document.getElementById("themeToggleBtn"),
     themeIcon: document.getElementById("themeIcon"),
@@ -22,7 +22,6 @@
     userBadge: document.getElementById("userBadge"),
     mobilePaneBar: document.getElementById("mobilePaneBar"),
     learningHubView: document.getElementById("learningHubView"),
-    fullChatView: document.getElementById("fullChatView"),
 
     // Learning Hub panes
     roadmapPanel: document.getElementById("roadmapPanel"),
@@ -30,6 +29,7 @@
     hubChatCard: document.getElementById("hubChatCard"),
 
     // Roadmap rail
+    openMindMapBtn: document.getElementById("openMindMapBtn"),
     roadmapCountLabel: document.getElementById("roadmapCountLabel"),
     roadmapPanelBar: document.getElementById("roadmapPanelBar"),
     weakOnlyToggle: document.getElementById("weakOnlyToggle"),
@@ -38,13 +38,16 @@
     // Center Lesson stage
     activeNodeCategory: document.getElementById("activeNodeCategory"),
     courseSubtitle: document.getElementById("courseSubtitle"),
+    activeSubtopicPill: document.getElementById("activeSubtopicPill"),
     activeNodeTitle: document.getElementById("activeNodeTitle"),
     activeNodeDesc: document.getElementById("activeNodeDesc"),
     markCompleteBtn: document.getElementById("markCompleteBtn"),
     activeNodeStatusSelect: document.getElementById("activeNodeStatusSelect"),
     assessmentAlert: document.getElementById("assessmentAlert"),
     assessmentAlertText: document.getElementById("assessmentAlertText"),
+    weakTopicChips: document.getElementById("weakTopicChips"),
     practiceWeakBtn: document.getElementById("practiceWeakBtn"),
+    toggleVideoBtn: document.getElementById("toggleVideoBtn"),
     videoStage: document.getElementById("videoStage"),
     notesTabSummary: document.getElementById("notesTabSummary"),
     notesTabFiles: document.getElementById("notesTabFiles"),
@@ -52,6 +55,8 @@
     notesSummaryPanel: document.getElementById("notesSummaryPanel"),
     notesFilesPanel: document.getElementById("notesFilesPanel"),
     courseOverview: document.getElementById("courseOverview"),
+    lessonSubtopicsBox: document.getElementById("lessonSubtopicsBox"),
+    lessonSubtopicsGrid: document.getElementById("lessonSubtopicsGrid"),
     groundedSummaryBox: document.getElementById("groundedSummaryBox"),
     groundedSummaryText: document.getElementById("groundedSummaryText"),
     videoLinksSection: document.getElementById("videoLinksSection"),
@@ -61,6 +66,9 @@
     noResourcesMsg: document.getElementById("noResourcesMsg"),
 
     // AI Tutor right rail
+    clearChatBtn: document.getElementById("clearChatBtn"),
+    clearAllChatsBtn: document.getElementById("clearAllChatsBtn"),
+    deleteChatTabBtn: document.getElementById("deleteChatTabBtn"),
     newChatBtn: document.getElementById("newChatBtn"),
     hubSessionSelect: document.getElementById("hubSessionSelect"),
     tutorScopeLabel: document.getElementById("tutorScopeLabel"),
@@ -70,21 +78,6 @@
     hubCharCount: document.getElementById("hubCharCount"),
     hubSendBtn: document.getElementById("hubSendBtn"),
     hubStopBtn: document.getElementById("hubStopBtn"),
-
-    // Full Chat view
-    chatHistoryRail: document.getElementById("chatHistoryRail"),
-    fullNewChatBtn: document.getElementById("fullNewChatBtn"),
-    closeHistoryBtn: document.getElementById("closeHistoryBtn"),
-    toggleHistoryBtn: document.getElementById("toggleHistoryBtn"),
-    fullChatSessionTitle: document.getElementById("fullChatSessionTitle"),
-    sessionList: document.getElementById("sessionList"),
-    messages: document.getElementById("messages"),
-    emptyState: document.getElementById("emptyState"),
-    chatForm: document.getElementById("chatForm"),
-    queryInput: document.getElementById("queryInput"),
-    charCount: document.getElementById("charCount"),
-    sendBtn: document.getElementById("sendBtn"),
-    stopBtn: document.getElementById("stopBtn"),
 
     // KB Drawer & Settings
     kbDrawer: document.getElementById("kbDrawer"),
@@ -107,11 +100,20 @@
 
     // Onboarding modal
     onboardingModal: document.getElementById("onboardingModal"),
+    modalStepper: document.getElementById("modalStepper"),
     loginStep: document.getElementById("loginStep"),
     courseQuestionStep: document.getElementById("courseQuestionStep"),
     loginForm: document.getElementById("loginForm"),
+    loginBadge: document.getElementById("loginBadge"),
+    onboardingTitle: document.getElementById("onboardingTitle"),
+    loginSubtitle: document.getElementById("loginSubtitle"),
+    loginIdLabel: document.getElementById("loginIdLabel"),
     loginUserId: document.getElementById("loginUserId"),
     loginUserName: document.getElementById("loginUserName"),
+    adminKeyRow: document.getElementById("adminKeyRow"),
+    loginAdminKey: document.getElementById("loginAdminKey"),
+    closeLoginBtn: document.getElementById("closeLoginBtn"),
+    loginStatus: document.getElementById("loginStatus"),
     onboardingForm: document.getElementById("onboardingForm"),
     courseSearchInput: document.getElementById("courseSearchInput"),
     courseSuggestionChips: document.getElementById("courseSuggestionChips"),
@@ -120,12 +122,52 @@
     closeOnboardingBtn: document.getElementById("closeOnboardingBtn"),
     onboardingSubmitBtn: document.getElementById("onboardingSubmitBtn"),
     onboardingStatus: document.getElementById("onboardingStatus"),
+    assessmentStep: document.getElementById("assessmentStep"),
+    assessmentTitle: document.getElementById("assessmentTitle"),
+    assessmentSub: document.getElementById("assessmentSub"),
+    assessmentProgressText: document.getElementById("assessmentProgressText"),
+    assessmentProgressFill: document.getElementById("assessmentProgressFill"),
+    assessmentForm: document.getElementById("assessmentForm"),
+    assessmentQuestionsBox: document.getElementById("assessmentQuestionsBox"),
+    assessmentBackBtn: document.getElementById("assessmentBackBtn"),
+    assessmentSubmitBtn: document.getElementById("assessmentSubmitBtn"),
+    assessmentStatus: document.getElementById("assessmentStatus"),
+
+    // Graphical Mind-Map overlay
+    mindMapModal: document.getElementById("mindMapModal"),
+    closeMindMapBtn: document.getElementById("closeMindMapBtn"),
+    mindMapTitle: document.getElementById("mindMapTitle"),
+    mindMapProgressPill: document.getElementById("mindMapProgressPill"),
+    mindMapWeakFilter: document.getElementById("mindMapWeakFilter"),
+    mmThemeToggleBtn: document.getElementById("mmThemeToggleBtn"),
+    mmThemeIcon: document.getElementById("mmThemeIcon"),
+    mmThemeLabel: document.getElementById("mmThemeLabel"),
+    mindMapViewport: document.getElementById("mindMapViewport"),
+    mindMapStage: document.getElementById("mindMapStage"),
+    mindMapEdgesSvg: document.getElementById("mindMapEdgesSvg"),
+    mindMapColumns: document.getElementById("mindMapColumns"),
+    mindMapMiniSvg: document.getElementById("mindMapMiniSvg"),
+    mmZoomOutBtn: document.getElementById("mmZoomOutBtn"),
+    mmZoomInBtn: document.getElementById("mmZoomInBtn"),
+    mmZoomFitBtn: document.getElementById("mmZoomFitBtn"),
+    mmZoomLabel: document.getElementById("mmZoomLabel"),
+    mindMapInspector: document.getElementById("mindMapInspector"),
+    mmInspKicker: document.getElementById("mmInspKicker"),
+    mmInspTitle: document.getElementById("mmInspTitle"),
+    mmToggleDoneBtn: document.getElementById("mmToggleDoneBtn"),
+    mmAskTutorBtn: document.getElementById("mmAskTutorBtn"),
+    mmOpenLessonBtn: document.getElementById("mmOpenLessonBtn"),
   };
 
+  function getSessionStorageKey(uid = state.settings.userId) {
+    const clean = String(uid || "").trim().toLowerCase();
+    return clean ? `${STORAGE_KEY}::${clean}` : STORAGE_KEY;
+  }
+
   let state = {
-    sessions: loadJson(STORAGE_KEY, []),
+    sessions: [],
     activeSessionId: null,
-    mode: "hub",
+    loadedSessionKey: null,
     mobilePane: "lesson",
     settings: loadJson(SETTINGS_KEY, {
       apiBase: defaultBaseUrl,
@@ -138,9 +180,21 @@
     abortController: null,
     roadmap: null,
     activeNodeId: null,
+    activeSubtopicId: null,
+    expandedNodes: {},
     weakOnly: false,
     suggestions: [],
-    selectedSkillLevel: "beginner",
+    selectedCourseTitle: "",
+    selectedSkillLevel: "zero",
+    pendingAssessment: null,
+    assessmentAnswers: {},
+    videoMinimized: false,
+    mindMapScale: 1,
+    mmSelectedNodeId: null,
+    mmSelectedSubtopicId: null,
+    mmWeakOnly: false,
+    isAdmin: false,
+    adminKey: "",
   };
 
   function loadJson(key, fallback) {
@@ -153,7 +207,35 @@
   }
 
   function saveSessions() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.sessions));
+    localStorage.setItem(getSessionStorageKey(), JSON.stringify(state.sessions));
+  }
+
+  function loadUserSessions(uid = state.settings.userId) {
+    const scopedKey = getSessionStorageKey(uid);
+    if (state.loadedSessionKey === scopedKey && state.sessions.length > 0) {
+      return;
+    }
+    state.loadedSessionKey = scopedKey;
+    let list = loadJson(scopedKey, null);
+    if (!Array.isArray(list)) {
+      list = scopedKey === STORAGE_KEY ? loadJson(STORAGE_KEY, []) : [];
+    }
+    state.sessions = Array.isArray(list) ? list : [];
+    if (state.sessions.length > 0) {
+      state.activeSessionId = state.sessions[0].sessionId;
+    } else {
+      const fresh = {
+        sessionId: generateUuid(),
+        title: "New Conversation",
+        messages: [],
+        createdAt: new Date().toISOString(),
+      };
+      state.sessions = [fresh];
+      state.activeSessionId = fresh.sessionId;
+      saveSessions();
+    }
+    renderSessions();
+    renderChat();
   }
 
   function saveSettings() {
@@ -297,22 +379,47 @@
     renderChat();
   }
 
-  function setMode(mode) {
-    state.mode = mode === "chat" ? "chat" : "hub";
-    const isHub = state.mode === "hub";
-    els.learningHubView.hidden = !isHub;
-    els.fullChatView.hidden = isHub;
-    els.mobilePaneBar.hidden = !isHub;
-    els.tabLearningHub.classList.toggle("active", isHub);
-    els.tabFullChat.classList.toggle("active", !isHub);
-    els.tabLearningHub.setAttribute("aria-selected", String(isHub));
-    els.tabFullChat.setAttribute("aria-selected", String(!isHub));
-
+  function clearActiveChat() {
+    if (state.sending && state.abortController) {
+      state.abortController.abort();
+    }
     const session = getActiveSession();
-    els.chatTitle.textContent = isHub
-      ? (state.roadmap ? state.roadmap.title : "Learning Hub")
-      : (session ? session.title : "New Conversation");
+    if (!session) {
+      createSession();
+      return;
+    }
+    session.messages = [];
+    session.title = "New Conversation";
+    saveSessions();
+    renderSessions();
     renderChat();
+  }
+
+  function deleteActiveChatTab() {
+    if (state.sending && state.abortController) {
+      state.abortController.abort();
+    }
+    if (state.sessions.length <= 1) {
+      clearActiveChat();
+      return;
+    }
+    state.sessions = state.sessions.filter((s) => s.sessionId !== state.activeSessionId);
+    state.activeSessionId = state.sessions[0] ? state.sessions[0].sessionId : null;
+    if (!state.activeSessionId) {
+      createSession();
+      return;
+    }
+    saveSessions();
+    renderSessions();
+    renderChat();
+  }
+
+  function clearAllChatTabs() {
+    if (state.sending && state.abortController) {
+      state.abortController.abort();
+    }
+    state.sessions = [];
+    createSession();
   }
 
   function setMobilePane(pane) {
@@ -341,27 +448,10 @@
   }
 
   function renderSessions() {
-    els.sessionList.innerHTML = "";
     els.hubSessionSelect.innerHTML = "";
 
     for (const session of state.sessions) {
       const title = session.title || "New Conversation";
-
-      const li = document.createElement("li");
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "session-item" + (session.sessionId === state.activeSessionId ? " active" : "");
-      btn.textContent = title;
-      btn.title = title;
-      btn.addEventListener("click", () => {
-        if (state.sending) return;
-        state.activeSessionId = session.sessionId;
-        els.chatHistoryRail.classList.remove("open");
-        renderSessions();
-        renderChat();
-      });
-      li.appendChild(btn);
-      els.sessionList.appendChild(li);
 
       const opt = document.createElement("option");
       opt.value = session.sessionId;
@@ -398,6 +488,31 @@
     }
   }
 
+  function renderFollowupsInto(container, questions) {
+    container.innerHTML = "";
+    if (!questions || questions.length === 0) {
+      container.hidden = true;
+      return;
+    }
+    container.hidden = false;
+    const lbl = document.createElement("div");
+    lbl.className = "followups-label";
+    lbl.textContent = "Next questions based on what you asked →";
+    container.appendChild(lbl);
+    for (const qText of questions) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "followup-chip";
+      btn.textContent = `↳ ${qText}`;
+      btn.addEventListener("click", () => {
+        if (!state.sending) {
+          sendChatQuery(qText);
+        }
+      });
+      container.appendChild(btn);
+    }
+  }
+
   function buildMessageEl(msg) {
     const wrapper = document.createElement("article");
     wrapper.className = `message ${msg.role}` + (msg.isError ? " error" : "");
@@ -418,7 +533,64 @@
     renderSourcesInto(sourcesBox, msg.sources);
     wrapper.appendChild(sourcesBox);
 
-    return { wrapper, bubble, sourcesBox };
+    const followupsBox = document.createElement("div");
+    followupsBox.className = "followups-box";
+    renderFollowupsInto(followupsBox, msg.suggestedQuestions);
+    wrapper.appendChild(followupsBox);
+
+    return { wrapper, bubble, sourcesBox, followupsBox };
+  }
+
+  function buildTutorWelcomeEl() {
+    const node = getActiveNode();
+    const sub = getActiveSubtopic();
+    const topic = sub
+      ? `${node ? `${node.title}: ` : ""}${sub.title}`
+      : (node ? node.title : (state.roadmap ? state.roadmap.title : "your selected course"));
+    const summary = (state.roadmap && state.roadmap.summary) || {};
+    const weakTopics = summary.weak_topics || [];
+    const assess = summary.assessment || null;
+    const wrap = document.createElement("div");
+    wrap.className = "tutor-welcome";
+
+    let assessBadgeHtml = "";
+    if (assess && assess.score !== null && assess.score !== undefined) {
+      const lvlText = formatLevelLabel(assess.evaluated_level);
+      const lvl = lvlText ? ` · ${escapeHtml(lvlText)}` : "";
+      assessBadgeHtml = `<span class="tutor-welcome-meta">5Q Check: ${assess.score}/${assess.total_questions || 5} (${assess.score_percent || 0}%)${lvl}</span>`;
+    }
+
+    const hint = weakTopics.length > 0
+      ? `Tailored from your 5Q check — let's strengthen ${weakTopics.slice(0, 2).join(" & ")} first.`
+      : `Adapted to your level — ask any quick question about ${topic} below.`;
+
+    const primaryGap = weakTopics[0] || topic;
+    const starter1Prompt = weakTopics.length > 0
+      ? `Coach me briefly on my 5Q weak topic: ${primaryGap}`
+      : `Explain ${topic} simply with key points`;
+    const starter1Label = weakTopics.length > 0
+      ? `🎯 Fix my 5Q gap: ${primaryGap}`
+      : "⚡ Break down key concepts simply";
+
+    wrap.innerHTML = `
+      <span class="tutor-welcome-kicker">AI Tutor Ready</span>
+      ${assessBadgeHtml}
+      <h4>${escapeHtml(topic)}</h4>
+      <p>${escapeHtml(hint)}</p>
+      <div class="tutor-starters">
+        <button class="tutor-starter-btn" type="button" data-mode="explain" data-prompt="${escapeHtml(starter1Prompt)}">${escapeHtml(starter1Label)}</button>
+        <button class="tutor-starter-btn" type="button" data-mode="example" data-prompt="${escapeHtml(`Show a quick practical example for ${topic}`)}">💻 Walk through a practical example</button>
+        <button class="tutor-starter-btn" type="button" data-mode="quiz" data-prompt="${escapeHtml(`Quiz me with 3 MCQs on ${primaryGap}`)}">📝 Practice 3 quick MCQs</button>
+      </div>
+    `;
+    wrap.querySelectorAll(".tutor-starter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!state.sending) {
+          sendChatQuery(btn.dataset.prompt || "", { tutorMode: btn.dataset.mode || "qa" });
+        }
+      });
+    });
+    return wrap;
   }
 
   function renderMessagesInto(container, messages, emptyPlaceholderEl = null) {
@@ -428,7 +600,7 @@
         container.appendChild(emptyPlaceholderEl);
         emptyPlaceholderEl.hidden = false;
       } else {
-        container.innerHTML = '<div class="typing">Ask a question or click Explain Simply / Quiz Me below to start chatting on this topic.</div>';
+        container.appendChild(buildTutorWelcomeEl());
       }
       return;
     }
@@ -440,14 +612,9 @@
 
   function renderChat() {
     const session = getActiveSession();
-    const sessionTitle = session ? session.title : "New Conversation";
     els.sessionMeta.textContent = session ? `Session ${session.sessionId.slice(0, 8)}` : "";
-    els.fullChatSessionTitle.textContent = sessionTitle;
-    if (state.mode === "chat") {
-      els.chatTitle.textContent = sessionTitle;
-    }
+    els.sessionMeta.hidden = true;
     const msgs = session ? session.messages : [];
-    renderMessagesInto(els.messages, msgs, els.emptyState);
     renderMessagesInto(els.hubMessages, msgs, null);
   }
 
@@ -456,11 +623,22 @@
       const res = await fetch(`${getApiBase()}/`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
+      const label = data.status ? `API ${data.status}` : "API Online";
       els.healthDot.className = "dot online";
-      els.healthText.textContent = data.status ? `API ${data.status}` : "API Online";
+      els.healthText.textContent = label;
+      if (els.healthPill) {
+        els.healthPill.classList.remove("is-offline");
+        els.healthPill.classList.add("is-compact");
+        els.healthPill.title = label;
+      }
     } catch {
       els.healthDot.className = "dot offline";
       els.healthText.textContent = "API Offline";
+      if (els.healthPill) {
+        els.healthPill.classList.remove("is-compact");
+        els.healthPill.classList.add("is-offline");
+        els.healthPill.title = "Backend API Offline";
+      }
     }
   }
 
@@ -474,6 +652,12 @@
     return state.roadmap.nodes.find((n) => n.id === state.activeNodeId) || state.roadmap.nodes[0] || null;
   }
 
+  function getActiveSubtopic() {
+    const node = getActiveNode();
+    if (!node || !Array.isArray(node.subtopics) || !state.activeSubtopicId) return null;
+    return node.subtopics.find((s) => s.id === state.activeSubtopicId) || null;
+  }
+
   function syncMarkCompleteButton(status) {
     const isDone = status === "completed";
     els.markCompleteBtn.textContent = isDone ? "Completed ✓" : "Mark Complete ✓";
@@ -484,14 +668,20 @@
   function renderRoadmap() {
     const rm = state.roadmap;
     if (!rm) {
-      els.chatTitle.textContent = state.mode === "hub" ? "Learning Hub" : els.chatTitle.textContent;
+      els.chatTitle.textContent = "Learning Hub";
       els.courseSubtitle.textContent = "Click Switch Course to choose what you want to learn";
       els.courseOverview.textContent = "";
       els.courseProgressPct.textContent = "0%";
-      els.roadmapCountLabel.textContent = "0 / 0 completed";
+      els.roadmapCountLabel.textContent = "0 / 0 subtopics";
       els.roadmapPanelBar.style.width = "0%";
       els.roadmapTree.innerHTML = "";
       els.assessmentAlert.hidden = true;
+      els.assessmentAlert.classList.remove("is-strong");
+      els.practiceWeakBtn.hidden = true;
+      if (els.weakTopicChips) {
+        els.weakTopicChips.hidden = true;
+        els.weakTopicChips.innerHTML = "";
+      }
       return;
     }
 
@@ -499,30 +689,74 @@
     const summary = rm.summary || {
       total_nodes: (rm.nodes || []).length,
       completed_count: 0,
+      total_subtopics: 0,
+      completed_subtopics: 0,
       progress_percent: 0,
       weak_topics: [],
     };
+    const hasSubs = (summary.total_subtopics || 0) > 0;
+    const progDone = hasSubs ? (summary.completed_subtopics || 0) : (summary.completed_count || 0);
+    const progTotal = hasSubs ? summary.total_subtopics : summary.total_nodes;
+    const progUnit = hasSubs ? "subtopics" : "completed";
+
     els.courseSubtitle.textContent = `${details.level || "Beginner"} · ${details.estimated_hours || 12} hrs`;
     els.courseOverview.textContent = details.overview || "";
-    els.courseProgressPct.textContent = `${summary.completed_count}/${summary.total_nodes} · ${summary.progress_percent}%`;
-    els.roadmapCountLabel.textContent = `${summary.completed_count} of ${summary.total_nodes} completed`;
+    els.courseProgressPct.textContent = `${progDone}/${progTotal} · ${summary.progress_percent}%`;
+    els.roadmapCountLabel.textContent = `${progDone} of ${progTotal} ${progUnit}`;
     els.roadmapPanelBar.style.width = `${summary.progress_percent}%`;
-    if (state.mode === "hub") {
-      els.chatTitle.textContent = rm.title || "Learning Hub";
-    }
+    els.chatTitle.textContent = rm.title || "Learning Hub";
     if (!els.generateCourseInput.value.trim() && rm.title) {
       els.generateCourseInput.value = rm.title;
     }
 
     const weakTopics = summary.weak_topics || [];
-    if (weakTopics.length > 0) {
+    const assessInfo = summary.assessment || null;
+    if (weakTopics.length > 0 || assessInfo) {
+      const parts = [];
+      if (assessInfo && assessInfo.score !== null && assessInfo.score !== undefined) {
+        parts.push(`Assessment: ${assessInfo.score}/${assessInfo.total_questions || 5} (${assessInfo.score_percent || 0}%)`);
+        if (assessInfo.evaluated_level) {
+          parts.push(`Level: ${formatLevelLabel(assessInfo.evaluated_level)}`);
+        }
+      }
+      if (weakTopics.length > 0) {
+        parts.push(`Needs Review: ${weakTopics.join(", ")}`);
+      }
       els.assessmentAlert.hidden = false;
-      els.assessmentAlertText.textContent = `Needs Review — Weak topics: ${weakTopics.join(", ")}`;
+      els.assessmentAlert.classList.toggle("is-strong", weakTopics.length === 0);
+      els.assessmentAlertText.textContent = parts.join(" · ");
+      els.practiceWeakBtn.hidden = weakTopics.length === 0;
+      if (els.weakTopicChips) {
+        els.weakTopicChips.innerHTML = "";
+        els.weakTopicChips.hidden = weakTopics.length === 0;
+        for (const wt of weakTopics) {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "weak-topic-chip";
+          chip.textContent = `Review: ${wt}`;
+          chip.title = `Ask AI Tutor to review ${wt}`;
+          chip.addEventListener("click", () => {
+            setMobilePane("tutor");
+            sendChatQuery(`Explain ${wt} simply and help me fix key gaps`, { tutorMode: "explain" });
+          });
+          els.weakTopicChips.appendChild(chip);
+        }
+      }
     } else {
       els.assessmentAlert.hidden = true;
+      els.assessmentAlert.classList.remove("is-strong");
+      els.practiceWeakBtn.hidden = true;
+      if (els.weakTopicChips) {
+        els.weakTopicChips.hidden = true;
+        els.weakTopicChips.innerHTML = "";
+      }
     }
 
-    const nodes = (rm.nodes || []).filter((n) => !state.weakOnly || n.assessment_badge === "needs_review");
+    const nodes = (rm.nodes || []).filter((n) => {
+      if (!state.weakOnly) return true;
+      const subReview = (n.subtopics || []).some((s) => s.assessment_badge === "needs_review");
+      return n.assessment_badge === "needs_review" || subReview;
+    });
     els.roadmapTree.innerHTML = "";
     if (nodes.length === 0) {
       els.roadmapTree.innerHTML = '<p class="muted-empty" style="padding: 12px;">No topics match the current filter.</p>';
@@ -537,6 +771,7 @@
 
     let lastGroup = "";
     let groupIndex = 0;
+    let groupWrap = null;
 
     for (const node of sortedNodes) {
       const groupName = (node.category || "Module").trim();
@@ -547,37 +782,119 @@
         lbl.className = "roadmap-group-label";
         lbl.textContent = `${String(groupIndex).padStart(2, "0")} · ${groupName}`;
         els.roadmapTree.appendChild(lbl);
+        groupWrap = document.createElement("div");
+        groupWrap.className = "roadmap-group-items";
+        els.roadmapTree.appendChild(groupWrap);
       }
 
       const status = node.status || "pending";
+      const nodeWrap = document.createElement("div");
+      nodeWrap.className = "roadmap-node-wrap";
+
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "roadmap-node" + (node.id === state.activeNodeId ? " active" : "");
 
       const dotGlyph = status === "completed" ? "✓" : status === "skipped" ? "–" : "";
-      const statusText = status.replace("_", " ");
-      const formattedStatus = statusText.charAt(0).toUpperCase() + statusText.slice(1);
+      const subs = Array.isArray(node.subtopics) ? node.subtopics : [];
+      const doneSubs = subs.filter((s) => s.status === "completed").length;
+      const statusText = subs.length > 0
+        ? `${doneSubs}/${subs.length} subtopics`
+        : status.replace("_", " ").replace(/^\w/, (c) => c.toUpperCase());
 
-      let rightDot = "";
+      let badgeHtml = "";
       if (node.assessment_badge === "needs_review") {
-        rightDot = '<span class="step-warn-dot" title="Needs Review"></span>';
+        badgeHtml = '<span class="step-badge warn">Review</span>';
       } else if (node.assessment_badge === "mastered") {
-        rightDot = '<span class="step-mastered-dot" title="Mastered"></span>';
+        badgeHtml = '<span class="step-badge mastered">Mastered</span>';
       }
 
       btn.innerHTML = `
         <span class="step-dot ${escapeHtml(status)}" aria-hidden="true">${dotGlyph}</span>
         <span class="step-body">
           <div class="roadmap-node-title">${escapeHtml(node.title)}</div>
-          <div class="roadmap-node-meta">${escapeHtml(formattedStatus)}</div>
+          <div class="roadmap-node-sub">
+            <span class="roadmap-node-meta">${escapeHtml(statusText)}</span>
+            ${badgeHtml}
+          </div>
         </span>
-        ${rightDot}
       `;
       btn.addEventListener("click", () => {
+        if (state.activeNodeId === node.id) {
+          state.expandedNodes[node.id] = state.expandedNodes[node.id] === false;
+          renderRoadmap();
+          return;
+        }
+        state.activeSubtopicId = null;
+        state.expandedNodes[node.id] = true;
         selectRoadmapNode(node.id);
         setMobilePane("lesson");
       });
-      els.roadmapTree.appendChild(btn);
+      nodeWrap.appendChild(btn);
+
+      const isExpanded =
+        state.expandedNodes[node.id] !== undefined
+          ? Boolean(state.expandedNodes[node.id])
+          : (node.id === state.activeNodeId || node.assessment_badge === "needs_review");
+
+      if (subs.length > 0 && isExpanded) {
+        const subList = document.createElement("div");
+        subList.className = "roadmap-subtopics";
+        for (const sub of subs) {
+          const isDone = sub.status === "completed";
+          const isActiveSub = node.id === state.activeNodeId && state.activeSubtopicId === sub.id;
+          const row = document.createElement("div");
+          row.className =
+            "subtopic-row" +
+            (isActiveSub ? " active" : "") +
+            (isDone ? " is-completed" : "");
+
+          const chk = document.createElement("button");
+          chk.type = "button";
+          chk.className = "subtopic-check" + (isDone ? " checked" : "");
+          chk.title = isDone ? "Mark pending" : "Mark subtopic complete";
+          chk.textContent = isDone ? "✓" : "";
+          chk.addEventListener("click", (e) => {
+            e.stopPropagation();
+            updateNodeStatus(isDone ? "pending" : "completed", node.id, sub.id);
+          });
+
+          const lblSpan = document.createElement("span");
+          lblSpan.className = "subtopic-label";
+          lblSpan.textContent = sub.title;
+          lblSpan.title = sub.title;
+
+          row.appendChild(chk);
+          row.appendChild(lblSpan);
+          if (sub.assessment_badge === "needs_review") {
+            const flag = document.createElement("span");
+            flag.className = "subtopic-mini-flag";
+            flag.textContent = "!";
+            flag.title = "Needs Review";
+            row.appendChild(flag);
+          }
+
+          row.addEventListener("click", () => {
+            state.activeSubtopicId = sub.id;
+            state.expandedNodes[node.id] = true;
+            if (state.activeNodeId !== node.id) {
+              selectRoadmapNode(node.id);
+            } else {
+              renderRoadmap();
+              renderNodeDetails(null);
+            }
+            setMobilePane("lesson");
+          });
+          subList.appendChild(row);
+        }
+        nodeWrap.appendChild(subList);
+      }
+
+      (groupWrap || els.roadmapTree).appendChild(nodeWrap);
+    }
+
+    if (els.mindMapModal && !els.mindMapModal.hidden) {
+      renderMindMap();
     }
   }
 
@@ -586,12 +903,51 @@
     if (!node) return;
 
     const status = node.status || "pending";
+    const sub = getActiveSubtopic();
     els.activeNodeCategory.textContent = node.category || "Topic";
     els.activeNodeTitle.textContent = node.title;
     els.activeNodeDesc.textContent = node.description || "";
     els.activeNodeStatusSelect.value = status;
     syncMarkCompleteButton(status);
-    els.tutorScopeLabel.textContent = `Scoped to: ${node.title}`;
+    els.tutorScopeLabel.textContent = sub
+      ? `Scoped to: ${node.title} · ${sub.title}`
+      : `Scoped to: ${node.title}`;
+
+    if (els.activeSubtopicPill) {
+      if (sub) {
+        els.activeSubtopicPill.hidden = false;
+        els.activeSubtopicPill.textContent = `Subtopic: ${sub.title} ×`;
+        els.activeSubtopicPill.title = "Click to clear subtopic focus";
+      } else {
+        els.activeSubtopicPill.hidden = true;
+        els.activeSubtopicPill.textContent = "";
+      }
+    }
+
+    const subs = Array.isArray(node.subtopics) ? node.subtopics : [];
+    if (els.lessonSubtopicsBox && els.lessonSubtopicsGrid) {
+      els.lessonSubtopicsGrid.innerHTML = "";
+      els.lessonSubtopicsBox.hidden = subs.length === 0;
+      for (const item of subs) {
+        const isDone = item.status === "completed";
+        const isSelected = state.activeSubtopicId === item.id;
+        const pill = document.createElement("button");
+        pill.type = "button";
+        pill.className =
+          "subtopic-pill" +
+          (isSelected ? " active" : "") +
+          (isDone ? " is-completed" : "") +
+          (item.assessment_badge === "needs_review" ? " is-needs-review" : "");
+        pill.innerHTML = `<span>${isDone ? "✓" : item.assessment_badge === "needs_review" ? "!" : "○"}</span><span>${escapeHtml(item.title)}</span>`;
+        pill.title = "Click to scope AI Tutor; right-click or use sidebar checkbox to complete";
+        pill.addEventListener("click", () => {
+          state.activeSubtopicId = state.activeSubtopicId === item.id ? null : item.id;
+          renderRoadmap();
+          renderNodeDetails(detail || null);
+        });
+        els.lessonSubtopicsGrid.appendChild(pill);
+      }
+    }
 
     // Video player
     const videos = (detail && detail.youtube_videos) || node.youtube_videos || [];
@@ -656,6 +1012,11 @@
     const totalResources = refCount + s3Resources.length;
     els.resourcesCountBadge.textContent = String(totalResources);
     els.noResourcesMsg.hidden = totalResources > 0;
+
+    const activeSess = getActiveSession();
+    if (!activeSess || !activeSess.messages || activeSess.messages.length === 0) {
+      renderMessagesInto(els.hubMessages, [], null);
+    }
   }
 
   async function selectRoadmapNode(nodeId) {
@@ -678,25 +1039,34 @@
     }
   }
 
-  async function updateNodeStatus(newStatus) {
-    if (!state.roadmap || !state.activeNodeId || !state.settings.userId) return;
-    els.activeNodeStatusSelect.value = newStatus;
-    syncMarkCompleteButton(newStatus);
+  async function updateNodeStatus(newStatus, targetNodeId = null, subtopicId = null) {
+    const nodeId = targetNodeId || state.activeNodeId;
+    if (!state.roadmap || !nodeId || !state.settings.userId) return;
+    if (!subtopicId && nodeId === state.activeNodeId) {
+      els.activeNodeStatusSelect.value = newStatus;
+      syncMarkCompleteButton(newStatus);
+    }
     try {
+      const payload = {
+        user_id: state.settings.userId,
+        node_id: nodeId,
+        status: newStatus,
+      };
+      if (subtopicId) {
+        payload.subtopic_id = subtopicId;
+      }
       const res = await fetch(`${getApiBase()}/roadmap/${encodeURIComponent(state.roadmap.roadmap_id)}/progress`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          user_id: state.settings.userId,
-          node_id: state.activeNodeId,
-          status: newStatus,
-        }),
+        body: JSON.stringify(payload),
       });
       if (res.ok) {
         state.roadmap = await res.json();
         renderRoadmap();
-        const active = getActiveNode();
-        if (active) syncMarkCompleteButton(active.status || newStatus);
+        renderNodeDetails(null);
+        if (els.mindMapModal && !els.mindMapModal.hidden) {
+          renderMindMap();
+        }
       }
     } catch {
       // Ignore transient network failure
@@ -709,6 +1079,8 @@
     const res = await fetch(`${getApiBase()}/roadmap/${encodeURIComponent(roadmapId)}?user_id=${uid}`);
     if (!res.ok) return;
     state.roadmap = await res.json();
+    state.activeSubtopicId = null;
+    state.expandedNodes = {};
     const nodes = state.roadmap.nodes || [];
     const preferred =
       nodes.find((n) => n.assessment_badge === "needs_review") ||
@@ -735,10 +1107,13 @@
     const abortController = new AbortController();
     state.sending = true;
     state.abortController = abortController;
-    els.sendBtn.disabled = true;
     els.hubSendBtn.disabled = true;
-    els.stopBtn.hidden = false;
     els.hubStopBtn.hidden = false;
+
+    const recentHistory = session.messages
+      .filter((m) => !m.streaming && !m.isError && m.content)
+      .slice(-6)
+      .map((m) => ({ role: m.role, content: String(m.content).slice(0, 1200) }));
 
     session.messages.push({ role: "user", content: query });
     const assistantMsg = {
@@ -746,6 +1121,7 @@
       content: "",
       statusText: "Checking guardrails & searching knowledge base...",
       sources: [],
+      suggestedQuestions: [],
       streaming: true,
       isError: false,
     };
@@ -753,7 +1129,7 @@
     saveSessions();
     renderChat();
 
-    const activeContainers = [els.messages, els.hubMessages];
+    const activeContainers = [els.hubMessages];
     const getLastBubblePair = (container) => {
       const nodes = container.querySelectorAll(".message.assistant");
       const last = nodes[nodes.length - 1];
@@ -762,6 +1138,7 @@
             node: last,
             bubble: last.querySelector(".bubble"),
             sources: last.querySelector(".sources-box"),
+            followups: last.querySelector(".followups-box"),
           }
         : null;
     };
@@ -786,6 +1163,7 @@
     };
 
     const activeNode = getActiveNode();
+    const activeSub = getActiveSubtopic();
     const payload = {
       query,
       user_id: state.settings.userId || null,
@@ -794,12 +1172,16 @@
       language: state.settings.language || "English",
       lms_name: state.settings.lmsName || null,
       roadmap_id: state.roadmap ? state.roadmap.roadmap_id : null,
-      node_id: options.nodeId || (state.mode === "hub" && activeNode ? activeNode.id : null),
+      node_id: options.nodeId || (activeNode ? activeNode.id : null),
+      subtopic: options.subtopic || (activeSub ? activeSub.title : null),
       course_slug: state.roadmap ? (state.roadmap.course_slug || null) : null,
       tutor_mode: options.tutorMode || "qa",
-      filters: state.mode === "hub" && activeNode && activeNode.metadata_filter && Object.keys(activeNode.metadata_filter).length > 0
-        ? activeNode.metadata_filter
-        : null,
+      filters: options.filters || (activeSub && activeSub.metadata_filter && Object.keys(activeSub.metadata_filter).length > 0
+        ? activeSub.metadata_filter
+        : (activeNode && activeNode.metadata_filter && Object.keys(activeNode.metadata_filter).length > 0
+          ? activeNode.metadata_filter
+          : null)),
+      chat_history: recentHistory,
     };
 
     let finalized = false;
@@ -840,6 +1222,7 @@
           assistantMsg.isError = evt.type === "error" || evt.status_code !== 200;
           assistantMsg.content = data.content || assistantMsg.content || "No response returned.";
           assistantMsg.sources = Array.isArray(data.source_file) ? data.source_file : [];
+          assistantMsg.suggestedQuestions = Array.isArray(data.suggested_questions) ? data.suggested_questions : [];
 
           if (data.history_title && session.title === "New Conversation") {
             session.title = data.history_title;
@@ -854,10 +1237,10 @@
             if (assistantMsg.isError) pair.node.classList.add("error");
             pair.bubble.innerHTML = formatRagContent(assistantMsg.content);
             renderSourcesInto(pair.sources, assistantMsg.sources);
-          }
-          els.fullChatSessionTitle.textContent = session.title;
-          if (state.mode === "chat") {
-            els.chatTitle.textContent = session.title;
+            if (pair.followups) {
+              renderFollowupsInto(pair.followups, assistantMsg.suggestedQuestions);
+            }
+            container.scrollTop = container.scrollHeight;
           }
         }
       };
@@ -906,9 +1289,7 @@
     } finally {
       state.sending = false;
       state.abortController = null;
-      els.sendBtn.disabled = false;
       els.hubSendBtn.disabled = false;
-      els.stopBtn.hidden = true;
       els.hubStopBtn.hidden = true;
       saveSessions();
       renderSessions();
@@ -916,22 +1297,129 @@
   }
 
   // Onboarding & Login logic
-  function renderCourseSuggestions(filterText = "") {
-    const q = filterText.trim().toLowerCase();
-    const list = state.suggestions.filter((s) => !q || s.title.toLowerCase().includes(q) || (s.tags || []).some((t) => t.toLowerCase().includes(q)));
-    els.courseSuggestionChips.innerHTML = "";
-    const currentVal = els.courseSearchInput.value.trim().toLowerCase();
+  function formatLevelLabel(level) {
+    const map = {
+      zero: "0 to Beginner",
+      beginner: "Beginner to Intermediate",
+      intermediate: "Intermediate to Professional",
+      professional: "Professional Mastery",
+    };
+    const key = String(level || "").trim().toLowerCase();
+    return map[key] || (level ? String(level) : "");
+  }
 
-    for (const item of list) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "chip" + (currentVal === item.title.toLowerCase() ? " selected" : "");
-      btn.textContent = item.title;
-      btn.addEventListener("click", () => {
-        els.courseSearchInput.value = item.title;
-        renderCourseSuggestions(els.courseSearchInput.value);
-      });
-      els.courseSuggestionChips.appendChild(btn);
+  function findAvailableCourse(rawText = "") {
+    const q = String(rawText || "").trim().toLowerCase();
+    if (!q || !Array.isArray(state.suggestions)) return null;
+    const slugQ = q.replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+    return (
+      state.suggestions.find(
+        (s) =>
+          String(s.title || "").trim().toLowerCase() === q ||
+          (s.course_slug && String(s.course_slug).trim().toLowerCase() === slugQ) ||
+          (s.roadmap_id && String(s.roadmap_id).trim().toLowerCase() === q)
+      ) || null
+    );
+  }
+
+  function renderCourseSuggestions(filterText = "") {
+    const rawFilter = String(filterText || "").trim();
+    const matched = findAvailableCourse(rawFilter);
+    state.selectedCourseTitle = matched ? matched.title : "";
+
+    const q = matched ? "" : rawFilter.toLowerCase();
+    const list = state.suggestions.filter(
+      (s) =>
+        !q ||
+        s.title.toLowerCase().includes(q) ||
+        (s.tags || []).some((t) => String(t).toLowerCase().includes(q))
+    );
+    els.courseSuggestionChips.innerHTML = "";
+    const selectedLower = state.selectedCourseTitle.toLowerCase();
+
+    if (state.suggestions.length === 0) {
+      els.courseSuggestionChips.innerHTML =
+        '<p class="muted-empty">No courses are available yet. Ask an Admin to upload materials or generate roadmaps.</p>';
+    } else if (list.length === 0) {
+      els.courseSuggestionChips.innerHTML = `<p class="muted-empty">No available courses match "${escapeHtml(rawFilter)}". Select one of the available courses instead.</p>`;
+    } else {
+      for (const item of list) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip" + (selectedLower && selectedLower === item.title.toLowerCase() ? " selected" : "");
+        btn.textContent = item.title;
+        btn.addEventListener("click", () => {
+          state.selectedCourseTitle = item.title;
+          els.courseSearchInput.value = item.title;
+          els.onboardingStatus.textContent = "";
+          els.onboardingStatus.className = "kb-status";
+          renderCourseSuggestions(item.title);
+        });
+        els.courseSuggestionChips.appendChild(btn);
+      }
+    }
+
+    if (els.onboardingSubmitBtn) {
+      els.onboardingSubmitBtn.disabled = !matched;
+    }
+  }
+
+  function syncAdminUi() {
+    const showAdminControls = isAdminRoute && state.isAdmin;
+    els.openKbDrawerBtn.hidden = !showAdminControls;
+    if (!showAdminControls) {
+      els.kbDrawer.hidden = true;
+    }
+    const uid = state.settings.userId || (isAdminRoute ? "admin" : "student_001");
+    const shortName = state.settings.userName || uid;
+    const fullTitle = state.settings.userName && state.settings.userName !== uid
+      ? `${state.settings.userName} (${uid})`
+      : uid;
+    els.userBadge.textContent = showAdminControls ? `${shortName} · Admin` : shortName;
+    els.userBadge.title = `${fullTitle} · Click to switch user`;
+    els.userBadge.classList.toggle("is-admin", showAdminControls);
+  }
+
+  function syncModalStepper(activeStep) {
+    if (!els.modalStepper) return;
+    const order = ["login", "course", "assessment"];
+    const activeIdx = Math.max(0, order.indexOf(activeStep));
+    els.modalStepper.querySelectorAll(".stepper-item").forEach((item) => {
+      const idx = order.indexOf(item.dataset.step || "");
+      item.classList.toggle("active", idx === activeIdx);
+      item.classList.toggle("done", idx >= 0 && idx < activeIdx);
+    });
+  }
+
+  function getAdminHeaders(extra = {}) {
+    return {
+      ...extra,
+      "X-User-Id": state.settings.userId || "",
+      "X-Admin-Key": state.adminKey || "",
+    };
+  }
+
+  function configureLoginStepForRoute() {
+    if (isAdminRoute) {
+      els.loginBadge.textContent = "Admin Access";
+      els.onboardingTitle.textContent = "Admin Console · Knowledge Base";
+      els.loginSubtitle.textContent = "Sign in with an Admin ID to upload materials, index ChromaDB, and generate course roadmaps.";
+      els.loginIdLabel.textContent = "Admin User ID";
+      els.loginUserId.placeholder = "admin";
+      els.adminKeyRow.hidden = false;
+      els.loginUserId.value = state.isAdmin && state.settings.userId ? state.settings.userId : "admin";
+      els.loginUserName.value = state.isAdmin && state.settings.userName ? state.settings.userName : "";
+      els.closeLoginBtn.hidden = !state.isAdmin;
+    } else {
+      els.loginBadge.textContent = "Step 1 · Student Login";
+      els.onboardingTitle.textContent = "Welcome to AI LMS Learning Hub";
+      els.loginSubtitle.textContent = "Sign in with your Student ID to load your saved roadmap, assessment insights, and chat history.";
+      els.loginIdLabel.textContent = "Student / User ID";
+      els.loginUserId.placeholder = "student_001";
+      els.adminKeyRow.hidden = true;
+      els.loginUserId.value = state.settings.userId || "student_001";
+      els.loginUserName.value = state.settings.userName || "";
+      els.closeLoginBtn.hidden = !state.settings.userId;
     }
   }
 
@@ -939,12 +1427,96 @@
     els.onboardingModal.hidden = false;
     els.loginStep.hidden = showCourseStepOnly;
     els.courseQuestionStep.hidden = !showCourseStepOnly;
+    els.assessmentStep.hidden = true;
+    syncModalStepper(showCourseStepOnly ? "course" : "login");
     els.closeOnboardingBtn.hidden = !state.roadmap;
-    els.loginUserId.value = state.settings.userId || "student_001";
-    els.loginUserName.value = state.settings.userName || "";
+    els.loginStatus.textContent = "";
+    els.loginStatus.className = "kb-status";
+    els.onboardingStatus.textContent = "";
+    els.onboardingStatus.className = "kb-status";
+    els.assessmentStatus.textContent = "";
+    els.assessmentStatus.className = "kb-status";
+    els.loginAdminKey.value = state.adminKey || "";
+    const activeLevel = state.selectedSkillLevel || "zero";
+    els.skillLevelPills.querySelectorAll(".skill-pill").forEach((pill) => {
+      pill.classList.toggle("active", pill.dataset.level === activeLevel);
+    });
+    if (showCourseStepOnly && !state.pendingAssessment) {
+      els.learningGoalInput.value = "";
+    }
+    configureLoginStepForRoute();
     if (showCourseStepOnly) {
+      renderCourseSuggestions(els.courseSearchInput.value);
       loadSuggestions();
     }
+  }
+
+  function updateAssessmentProgress() {
+    const questions = (state.pendingAssessment && state.pendingAssessment.questions) || [];
+    const total = questions.length || 5;
+    const answered = questions.filter((q) => state.assessmentAnswers[q.id] !== undefined).length;
+    els.assessmentProgressText.textContent = `${answered} / ${total} answered`;
+    els.assessmentProgressFill.style.width = `${Math.round((answered / total) * 100)}%`;
+  }
+
+  function renderDiagnosticQuiz(data) {
+    state.pendingAssessment = data;
+    state.assessmentAnswers = {};
+    const questions = data.questions || [];
+    els.assessmentTitle.textContent = `${data.course_title} · Diagnostic Check`;
+    els.assessmentSub.textContent = `Level: ${formatLevelLabel(data.skill_level)}. Answer all ${questions.length} questions so we can tailor your roadmap and AI Tutor.`;
+    els.assessmentStatus.textContent = "";
+    els.assessmentStatus.className = "kb-status";
+    els.assessmentQuestionsBox.innerHTML = "";
+
+    questions.forEach((q, qIdx) => {
+      const card = document.createElement("div");
+      card.className = "quiz-item";
+
+      const head = document.createElement("div");
+      head.className = "quiz-item-head";
+      head.innerHTML = `<span class="quiz-topic-tag">Q${qIdx + 1} · ${escapeHtml(q.topic || "Concept")}</span>`;
+      card.appendChild(head);
+
+      const qText = document.createElement("p");
+      qText.className = "quiz-question";
+      qText.textContent = q.question;
+      card.appendChild(qText);
+
+      const optsWrap = document.createElement("div");
+      optsWrap.className = "quiz-options";
+      const letters = ["A", "B", "C", "D"];
+
+      (q.options || []).forEach((optText, optIdx) => {
+        const lbl = document.createElement("label");
+        lbl.className = "quiz-option";
+
+        const radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = `quiz_${q.id}`;
+        radio.value = String(optIdx);
+        radio.addEventListener("change", () => {
+          state.assessmentAnswers[q.id] = optIdx;
+          updateAssessmentProgress();
+        });
+
+        const span = document.createElement("span");
+        span.textContent = `${letters[optIdx] || optIdx + 1}. ${optText}`;
+
+        lbl.appendChild(radio);
+        lbl.appendChild(span);
+        optsWrap.appendChild(lbl);
+      });
+
+      card.appendChild(optsWrap);
+      els.assessmentQuestionsBox.appendChild(card);
+    });
+
+    updateAssessmentProgress();
+    els.loginStep.hidden = true;
+    els.courseQuestionStep.hidden = true;
+    els.assessmentStep.hidden = false;
+    syncModalStepper("assessment");
   }
 
   async function loadSuggestions() {
@@ -960,60 +1532,414 @@
     }
   }
 
-  async function performLogin(userId, name = "") {
+  async function performLogin(userId, name = "", role = "student", adminKey = "") {
     const cleanUid = (userId || "").trim();
     if (!cleanUid) {
       openOnboardingModal(false);
       return;
     }
 
-    state.settings.userId = cleanUid;
-    if (name) state.settings.userName = name.trim();
-    els.userIdInput.value = cleanUid;
-    els.userBadge.textContent = state.settings.userName ? `${state.settings.userName} (${cleanUid})` : cleanUid;
-    saveSettings();
+    els.loginStatus.textContent = "";
+    els.loginStatus.className = "kb-status";
 
     try {
       const res = await fetch(`${getApiBase()}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user_id: cleanUid, name: state.settings.userName || null }),
+        body: JSON.stringify({
+          user_id: cleanUid,
+          name: (name || "").trim() || null,
+          role: role === "admin" ? "admin" : "student",
+          admin_key: (adminKey || "").trim() || null,
+        }),
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      state.suggestions = data.suggestions || [];
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.detail || `HTTP ${res.status}`);
+      }
+
+      state.settings.userId = cleanUid;
       if (data.name) {
         state.settings.userName = data.name;
-        els.userBadge.textContent = data.name !== cleanUid ? `${data.name} (${cleanUid})` : cleanUid;
-        saveSettings();
+      } else if (name) {
+        state.settings.userName = name.trim();
+      } else {
+        state.settings.userName = "";
       }
+      state.isAdmin = Boolean(data.is_admin);
+      state.adminKey = state.isAdmin ? (adminKey || "").trim() : "";
+      els.userIdInput.value = cleanUid;
+      saveSettings();
+      syncAdminUi();
+      loadUserSessions(cleanUid);
+
+      state.suggestions = data.suggestions || [];
       if (data.require_onboarding || !data.profile || !data.profile.active_roadmap_id) {
         openOnboardingModal(true);
       } else {
         els.onboardingModal.hidden = true;
         await loadRoadmapById(data.profile.active_roadmap_id);
       }
-    } catch {
+    } catch (err) {
+      if (role === "admin") {
+        els.loginStatus.textContent = `Admin sign-in failed: ${err.message}`;
+        els.loginStatus.className = "kb-status err";
+        return;
+      }
+      state.settings.userId = cleanUid;
+      state.isAdmin = false;
+      state.adminKey = "";
+      saveSettings();
+      syncAdminUi();
+      loadUserSessions(cleanUid);
       openOnboardingModal(true);
     }
   }
 
   function applyTheme(theme) {
-    const resolved = theme === "light" ? "light" : "dark";
+    const resolved = theme === "dark" ? "dark" : "light";
     document.documentElement.setAttribute("data-theme", resolved);
     try {
       localStorage.setItem(THEME_KEY, resolved);
     } catch {
       // Ignore storage error
     }
+    const nextIcon = resolved === "dark" ? "☀" : "☾";
+    const nextLabel = resolved === "dark" ? "Light" : "Dark";
     if (els.themeIcon && els.themeLabel) {
-      if (resolved === "dark") {
-        els.themeIcon.textContent = "☀";
-        els.themeLabel.textContent = "Light";
+      els.themeIcon.textContent = nextIcon;
+      els.themeLabel.textContent = nextLabel;
+    }
+    if (els.mmThemeIcon && els.mmThemeLabel) {
+      els.mmThemeIcon.textContent = nextIcon;
+      els.mmThemeLabel.textContent = nextLabel;
+    }
+    if (els.mindMapModal && !els.mindMapModal.hidden) {
+      requestAnimationFrame(() => drawMindMapEdges());
+    }
+  }
+
+  // Interactive Horizontal Mind-Map Logic
+  function applyMindMapZoom() {
+    if (els.mindMapStage) {
+      els.mindMapStage.style.transform = `scale(${state.mindMapScale})`;
+    }
+    if (els.mmZoomLabel) {
+      els.mmZoomLabel.textContent = `${Math.round(state.mindMapScale * 100)}%`;
+    }
+  }
+
+  function updateMindMapInspector() {
+    if (!els.mindMapInspector || !state.roadmap) return;
+    const nodes = state.roadmap.nodes || [];
+    const node = nodes.find((n) => n.id === state.mmSelectedNodeId) || getActiveNode();
+    if (!node) {
+      els.mindMapInspector.hidden = true;
+      return;
+    }
+    const subs = Array.isArray(node.subtopics) ? node.subtopics : [];
+    const sub = state.mmSelectedSubtopicId ? subs.find((s) => s.id === state.mmSelectedSubtopicId) : null;
+    els.mindMapInspector.hidden = false;
+    els.mmInspKicker.textContent = sub ? `${node.title} · Subtopic` : `${node.category || "Module"} · Topic`;
+    els.mmInspTitle.textContent = sub ? sub.title : node.title;
+    const isDone = sub ? sub.status === "completed" : node.status === "completed";
+    els.mmToggleDoneBtn.textContent = isDone ? "Completed ✓" : "Mark Done ✓";
+  }
+
+  function drawMindMapEdges() {
+    const svg = els.mindMapEdgesSvg;
+    const stage = els.mindMapStage;
+    const rootEl = document.getElementById("mmRootNode");
+    if (!svg || !stage || !rootEl) return;
+
+    const scale = state.mindMapScale || 1;
+    const stageRect = stage.getBoundingClientRect();
+    const w = Math.max(stage.scrollWidth, stageRect.width / scale);
+    const h = Math.max(stage.scrollHeight, stageRect.height / scale);
+    svg.setAttribute("width", String(Math.ceil(w)));
+    svg.setAttribute("height", String(Math.ceil(h)));
+    svg.setAttribute("viewBox", `0 0 ${Math.ceil(w)} ${Math.ceil(h)}`);
+    svg.innerHTML = "";
+
+    const ptRight = (el) => {
+      const r = el.getBoundingClientRect();
+      return { x: (r.right - stageRect.left) / scale, y: (r.top + r.height / 2 - stageRect.top) / scale };
+    };
+    const ptLeft = (el) => {
+      const r = el.getBoundingClientRect();
+      return { x: (r.left - stageRect.left) / scale, y: (r.top + r.height / 2 - stageRect.top) / scale };
+    };
+    const ptTop = (el) => {
+      const r = el.getBoundingClientRect();
+      return { x: (r.left + r.width / 2 - stageRect.left) / scale, y: (r.top - stageRect.top) / scale };
+    };
+    const ptBottom = (el) => {
+      const r = el.getBoundingClientRect();
+      return { x: (r.left + r.width / 2 - stageRect.left) / scale, y: (r.bottom - stageRect.top) / scale };
+    };
+    const addCurve = (p1, p2, tone, dim = false, vertical = false, extraClass = "") => {
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      let d;
+      if (vertical) {
+        const dy = Math.max(20, Math.abs(p2.y - p1.y) * 0.45);
+        d = `M ${p1.x} ${p1.y} C ${p1.x} ${p1.y + dy}, ${p2.x} ${p2.y - dy}, ${p2.x} ${p2.y}`;
       } else {
-        els.themeIcon.textContent = "☾";
-        els.themeLabel.textContent = "Dark";
+        const dx = Math.max(26, Math.abs(p2.x - p1.x) * 0.52);
+        const dir = p2.x >= p1.x ? 1 : -1;
+        d = `M ${p1.x} ${p1.y} C ${p1.x + dx * dir} ${p1.y}, ${p2.x - dx * dir} ${p2.y}, ${p2.x} ${p2.y}`;
       }
+      path.setAttribute("d", d);
+      path.setAttribute("class", `mm-edge-path tone-${tone}${extraClass ? ` ${extraClass}` : ""}` + (dim ? " is-dim" : ""));
+      svg.appendChild(path);
+    };
+
+    const branches = Array.from(stage.querySelectorAll(".mm-module-branch"));
+    const isSpineVisible = branches.some((b) => {
+      const hub = b.querySelector(".mm-spine-node");
+      return hub && hub.offsetParent !== null;
+    });
+
+    if (isSpineVisible) {
+      let prevAnchor = ptBottom(rootEl);
+      branches.forEach((branchEl) => {
+        const modEl = branchEl.querySelector(".mm-module-card");
+        const hubEl = branchEl.querySelector(".mm-spine-node");
+        if (!modEl || !hubEl) return;
+        const modId = modEl.dataset.nodeId;
+        const tone = modEl.dataset.tone || "cyan";
+        const isDim = modEl.classList.contains("is-dim");
+
+        addCurve(prevAnchor, ptTop(hubEl), "cyan", isDim, true, "mm-spine-trunk");
+        addCurve(ptRight(modEl), ptLeft(hubEl), tone, isDim, false);
+
+        const hubOut = ptRight(hubEl);
+        branchEl.querySelectorAll(`.mm-subtopic-pill[data-node-id="${CSS.escape(modId)}"]`).forEach((subEl) => {
+          const subTone = subEl.dataset.tone || tone;
+          const subDim = subEl.classList.contains("is-dim");
+          addCurve(hubOut, ptLeft(subEl), subTone, subDim, false);
+        });
+
+        prevAnchor = ptBottom(hubEl);
+      });
+    } else {
+      let prevModEl = null;
+      branches.forEach((branchEl) => {
+        const modEl = branchEl.querySelector(".mm-module-card");
+        if (!modEl) return;
+        const modId = modEl.dataset.nodeId;
+        const tone = modEl.dataset.tone || "cyan";
+        const isDim = modEl.classList.contains("is-dim");
+        if (!prevModEl) {
+          addCurve(ptBottom(rootEl), ptTop(modEl), "cyan", isDim, true, "mm-spine-trunk");
+        } else {
+          const p1 = { x: (prevModEl.getBoundingClientRect().left + 6 - stageRect.left) / scale, y: ptBottom(prevModEl).y };
+          const p2 = { x: (modEl.getBoundingClientRect().left + 6 - stageRect.left) / scale, y: ptTop(modEl).y };
+          addCurve(p1, p2, "cyan", isDim, true, "mm-spine-trunk");
+        }
+        const modAnchorX = (modEl.getBoundingClientRect().left + 12 - stageRect.left) / scale;
+        const modAnchorY = ptBottom(modEl).y;
+        branchEl.querySelectorAll(`.mm-subtopic-pill[data-node-id="${CSS.escape(modId)}"]`).forEach((subEl) => {
+          const subTone = subEl.dataset.tone || tone;
+          const subDim = subEl.classList.contains("is-dim");
+          const pLeft = ptLeft(subEl);
+          const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          path.setAttribute("d", `M ${modAnchorX} ${modAnchorY} C ${modAnchorX} ${pLeft.y}, ${modAnchorX} ${pLeft.y}, ${pLeft.x} ${pLeft.y}`);
+          path.setAttribute("class", `mm-edge-path tone-${subTone}` + (subDim ? " is-dim" : ""));
+          svg.appendChild(path);
+        });
+        prevModEl = modEl;
+      });
+    }
+
+    if (els.mindMapMiniSvg) {
+      const mini = els.mindMapMiniSvg;
+      mini.innerHTML = "";
+      const vbW = 120;
+      const vbH = 144;
+      const pad = 6;
+      const uniScale = Math.min((vbW - pad * 2) / Math.max(w, 1), (vbH - pad * 2) / Math.max(h, 1));
+      const offsetX = (vbW - w * uniScale) / 2;
+      const offsetY = pad;
+      const addMiniRect = (el, fill, radius = "2") => {
+        if (el.offsetParent === null) return;
+        const r = el.getBoundingClientRect();
+        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        rect.setAttribute("x", String(offsetX + ((r.left - stageRect.left) / scale) * uniScale));
+        rect.setAttribute("y", String(offsetY + ((r.top - stageRect.top) / scale) * uniScale));
+        rect.setAttribute("width", String(Math.max(4, (r.width / scale) * uniScale)));
+        rect.setAttribute("height", String(Math.max(3, (r.height / scale) * uniScale)));
+        rect.setAttribute("rx", radius);
+        rect.setAttribute("fill", fill);
+        mini.appendChild(rect);
+      };
+      const styles = getComputedStyle(document.documentElement);
+      const rootFill = (styles.getPropertyValue("--accent-strong") || "#0284c7").trim();
+      const modFill = (styles.getPropertyValue("--accent-2") || "#f97316").trim();
+      const subFill = (styles.getPropertyValue("--accent-border") || "#7dd3fc").trim();
+      addMiniRect(rootEl, rootFill, "4");
+      stage.querySelectorAll(".mm-spine-node").forEach((s) => addMiniRect(s, rootFill, "4"));
+      stage.querySelectorAll(".mm-module-card").forEach((m) => addMiniRect(m, modFill));
+      stage.querySelectorAll(".mm-subtopic-pill").forEach((s) => addMiniRect(s, subFill));
+    }
+  }
+
+  function renderMindMap() {
+    const rm = state.roadmap;
+    if (!rm || !els.mindMapColumns) return;
+
+    const summary = rm.summary || {};
+    const doneSubs = summary.completed_subtopics || 0;
+    const totalSubs = summary.total_subtopics || 0;
+    els.mindMapTitle.textContent = `${rm.title || "Course"} · Graphical Mind-Map`;
+    els.mindMapProgressPill.textContent = totalSubs > 0
+      ? `${doneSubs} / ${totalSubs} Subtopics Mastered`
+      : `${summary.completed_count || 0} / ${summary.total_nodes || 0} Completed`;
+
+    els.mindMapColumns.innerHTML = "";
+    const rootNode = document.createElement("div");
+    rootNode.id = "mmRootNode";
+    rootNode.className = "mm-root-node";
+    rootNode.textContent = rm.title || "Course Curriculum";
+    els.mindMapColumns.appendChild(rootNode);
+
+    const modStack = document.createElement("div");
+    modStack.className = "mm-modules-stack";
+    const sortedNodes = [...(rm.nodes || [])].sort((a, b) => (Number(a.level) || 999) - (Number(b.level) || 999));
+
+    sortedNodes.forEach((node, idx) => {
+      const subs = Array.isArray(node.subtopics) ? node.subtopics : [];
+      const doneSubsCount = subs.filter((s) => s.status === "completed").length;
+      const pct = subs.length
+        ? Math.round((doneSubsCount / subs.length) * 100)
+        : (node.status === "completed" ? 100 : node.status === "in_progress" ? 40 : 0);
+      const hasWeakSub = subs.some((s) => s.assessment_badge === "needs_review");
+      const nodeNeedsReview = node.assessment_badge === "needs_review" || hasWeakSub;
+      const dimNode = state.mmWeakOnly && !nodeNeedsReview;
+
+      let tone = "cyan";
+      let pillClass = "";
+      let pillLabel = "Pending";
+      if (node.status === "completed" || node.assessment_badge === "mastered") {
+        tone = "emerald";
+        pillClass = "mastered";
+        pillLabel = node.status === "completed" ? "Completed ✓" : "Mastered ✓";
+      } else if (nodeNeedsReview) {
+        tone = "amber";
+        pillClass = "review";
+        pillLabel = "Needs Review";
+      } else if (node.id === state.activeNodeId || node.status === "in_progress") {
+        tone = "cyan";
+        pillClass = "active";
+        pillLabel = "Active";
+      }
+
+      const branch = document.createElement("div");
+      branch.className = "mm-module-branch";
+
+      const modCard = document.createElement("button");
+      modCard.type = "button";
+      modCard.dataset.nodeId = node.id;
+      modCard.dataset.tone = tone;
+      modCard.className =
+        "mm-module-card" +
+        (node.status === "completed" || node.assessment_badge === "mastered" ? " is-mastered" : "") +
+        (nodeNeedsReview ? " is-needs-review" : "") +
+        (state.mmSelectedNodeId === node.id && !state.mmSelectedSubtopicId ? " is-selected" : "") +
+        (dimNode ? " is-dim" : "");
+      const modPrefix = String(idx + 1).padStart(2, "0");
+      modCard.innerHTML = `
+        <span class="mm-card-kicker">${modPrefix} · ${escapeHtml(node.category || "Module")}</span>
+        <span class="mm-card-title">${escapeHtml(node.title)}</span>
+        <div class="mm-card-badges">
+          <span class="mm-status-pill ${pillClass}">${escapeHtml(pillLabel)}</span>
+        </div>
+        <div class="mm-card-progress">
+          <div class="mm-card-progress-track">
+            <div class="mm-card-progress-fill" style="width: ${pct}%"></div>
+          </div>
+          <span class="mm-card-progress-label">${subs.length ? `${doneSubsCount}/${subs.length} completed` : pillLabel}</span>
+        </div>
+      `;
+      modCard.addEventListener("click", () => {
+        state.mmSelectedNodeId = node.id;
+        state.mmSelectedSubtopicId = null;
+        renderMindMap();
+      });
+      modCard.addEventListener("dblclick", () => {
+        closeMindMapModal();
+        state.activeSubtopicId = null;
+        selectRoadmapNode(node.id);
+      });
+      branch.appendChild(modCard);
+
+      const spineHub = document.createElement("div");
+      spineHub.className = "mm-spine-hub";
+      const spineNum = document.createElement("div");
+      spineNum.className =
+        "mm-spine-node" +
+        (node.status === "completed" || node.assessment_badge === "mastered" ? " is-mastered" : "") +
+        (nodeNeedsReview ? " is-needs-review" : "") +
+        (dimNode ? " is-dim" : "");
+      spineNum.textContent = String(idx + 1);
+      spineHub.appendChild(spineNum);
+      branch.appendChild(spineHub);
+
+      const subCol = document.createElement("div");
+      subCol.className = "mm-subtopics-col";
+      for (const sub of subs) {
+        const subDone = sub.status === "completed";
+        const subReview = sub.assessment_badge === "needs_review";
+        const subSelected = state.mmSelectedNodeId === node.id && state.mmSelectedSubtopicId === sub.id;
+        const dimSub = state.mmWeakOnly && !subReview;
+        const subTone = subSelected ? "amber" : (subDone ? "emerald" : (subReview ? "amber" : "cyan"));
+
+        const subBtn = document.createElement("button");
+        subBtn.type = "button";
+        subBtn.dataset.nodeId = node.id;
+        subBtn.dataset.subId = sub.id;
+        subBtn.dataset.tone = subTone;
+        subBtn.className =
+          "mm-subtopic-pill" +
+          (subDone ? " is-completed" : "") +
+          (subReview ? " is-needs-review" : "") +
+          (subSelected ? " is-selected" : "") +
+          (dimSub ? " is-dim" : "");
+        const glyph = subDone ? "✓" : (subReview ? "!" : (subSelected ? "⚡" : "○"));
+        subBtn.innerHTML = `<span class="mm-sub-glyph" aria-hidden="true">${glyph}</span><span>${escapeHtml(sub.title)}</span>`;
+        subBtn.addEventListener("click", () => {
+          state.mmSelectedNodeId = node.id;
+          state.mmSelectedSubtopicId = sub.id;
+          renderMindMap();
+        });
+        subBtn.addEventListener("dblclick", () => {
+          closeMindMapModal();
+          state.activeSubtopicId = sub.id;
+          state.expandedNodes[node.id] = true;
+          selectRoadmapNode(node.id);
+        });
+        subCol.appendChild(subBtn);
+      }
+      branch.appendChild(subCol);
+      modStack.appendChild(branch);
+    });
+
+    els.mindMapColumns.appendChild(modStack);
+    updateMindMapInspector();
+    applyMindMapZoom();
+    requestAnimationFrame(() => drawMindMapEdges());
+  }
+
+  function openMindMapModal() {
+    if (!els.mindMapModal || !state.roadmap) return;
+    state.mmSelectedNodeId = state.activeNodeId || ((state.roadmap.nodes || [])[0] && state.roadmap.nodes[0].id) || null;
+    state.mmSelectedSubtopicId = state.activeSubtopicId || null;
+    els.mindMapModal.hidden = false;
+    renderMindMap();
+  }
+
+  function closeMindMapModal() {
+    if (els.mindMapModal) {
+      els.mindMapModal.hidden = true;
     }
   }
 
@@ -1023,9 +1949,16 @@
     applyTheme(current === "dark" ? "light" : "dark");
   });
 
-  [els.newChatBtn, els.fullNewChatBtn].forEach((btn) => {
-    btn.addEventListener("click", createSession);
-  });
+  els.newChatBtn.addEventListener("click", createSession);
+  if (els.clearChatBtn) {
+    els.clearChatBtn.addEventListener("click", clearActiveChat);
+  }
+  if (els.clearAllChatsBtn) {
+    els.clearAllChatsBtn.addEventListener("click", clearAllChatTabs);
+  }
+  if (els.deleteChatTabBtn) {
+    els.deleteChatTabBtn.addEventListener("click", deleteActiveChatTab);
+  }
 
   els.hubSessionSelect.addEventListener("change", () => {
     if (state.sending) return;
@@ -1034,18 +1967,6 @@
     renderChat();
   });
 
-  els.toggleHistoryBtn.addEventListener("click", () => {
-    els.chatHistoryRail.classList.toggle("open");
-  });
-
-  if (els.closeHistoryBtn) {
-    els.closeHistoryBtn.addEventListener("click", () => {
-      els.chatHistoryRail.classList.remove("open");
-    });
-  }
-
-  els.tabLearningHub.addEventListener("click", () => setMode("hub"));
-  els.tabFullChat.addEventListener("click", () => setMode("chat"));
   els.switchCourseBtn.addEventListener("click", () => openOnboardingModal(true));
 
   els.mobilePaneBar.querySelectorAll(".mobile-pane-tab").forEach((btn) => {
@@ -1056,7 +1977,12 @@
   els.notesTabFiles.addEventListener("click", () => setNotesTab("files"));
 
   els.openKbDrawerBtn.addEventListener("click", () => {
+    if (!isAdminRoute || !state.isAdmin) return;
     els.kbDrawer.hidden = false;
+  });
+  els.userBadge.addEventListener("click", () => openOnboardingModal(false));
+  els.closeLoginBtn.addEventListener("click", () => {
+    els.onboardingModal.hidden = true;
   });
   els.closeKbDrawerBtn.addEventListener("click", () => {
     els.kbDrawer.hidden = true;
@@ -1067,10 +1993,120 @@
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
-      if (!els.kbDrawer.hidden) els.kbDrawer.hidden = true;
-      if (!els.onboardingModal.hidden && !els.closeOnboardingBtn.hidden) {
-        els.onboardingModal.hidden = true;
+      if (els.mindMapModal && !els.mindMapModal.hidden) {
+        closeMindMapModal();
+        return;
       }
+      if (!els.kbDrawer.hidden) els.kbDrawer.hidden = true;
+      if (!els.onboardingModal.hidden) {
+        const canClose = (!els.loginStep.hidden && !els.closeLoginBtn.hidden)
+          || (!els.courseQuestionStep.hidden && !els.closeOnboardingBtn.hidden);
+        if (canClose) {
+          els.onboardingModal.hidden = true;
+        }
+      }
+    }
+  });
+
+  if (els.openMindMapBtn) {
+    els.openMindMapBtn.addEventListener("click", openMindMapModal);
+  }
+  if (els.closeMindMapBtn) {
+    els.closeMindMapBtn.addEventListener("click", closeMindMapModal);
+  }
+  if (els.mmThemeToggleBtn) {
+    els.mmThemeToggleBtn.addEventListener("click", () => {
+      const current = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+      applyTheme(current === "dark" ? "light" : "dark");
+    });
+  }
+  if (els.mindMapWeakFilter) {
+    els.mindMapWeakFilter.addEventListener("change", () => {
+      state.mmWeakOnly = els.mindMapWeakFilter.checked;
+      renderMindMap();
+    });
+  }
+  if (els.mmZoomInBtn) {
+    els.mmZoomInBtn.addEventListener("click", () => {
+      state.mindMapScale = Math.min(1.45, Number((state.mindMapScale + 0.12).toFixed(2)));
+      applyMindMapZoom();
+      setTimeout(drawMindMapEdges, 170);
+    });
+  }
+  if (els.mmZoomOutBtn) {
+    els.mmZoomOutBtn.addEventListener("click", () => {
+      state.mindMapScale = Math.max(0.6, Number((state.mindMapScale - 0.12).toFixed(2)));
+      applyMindMapZoom();
+      setTimeout(drawMindMapEdges, 170);
+    });
+  }
+  if (els.mmZoomFitBtn) {
+    els.mmZoomFitBtn.addEventListener("click", () => {
+      state.mindMapScale = 1;
+      applyMindMapZoom();
+      setTimeout(drawMindMapEdges, 170);
+      if (els.mindMapViewport) {
+        els.mindMapViewport.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+      }
+    });
+  }
+  if (els.mmToggleDoneBtn) {
+    els.mmToggleDoneBtn.addEventListener("click", () => {
+      if (!state.roadmap || !state.mmSelectedNodeId) return;
+      const node = (state.roadmap.nodes || []).find((n) => n.id === state.mmSelectedNodeId);
+      if (!node) return;
+      if (state.mmSelectedSubtopicId) {
+        const sub = (node.subtopics || []).find((s) => s.id === state.mmSelectedSubtopicId);
+        const nextStatus = sub && sub.status === "completed" ? "pending" : "completed";
+        updateNodeStatus(nextStatus, node.id, state.mmSelectedSubtopicId);
+      } else {
+        const nextStatus = node.status === "completed" ? "in_progress" : "completed";
+        updateNodeStatus(nextStatus, node.id, null);
+      }
+    });
+  }
+  if (els.mmOpenLessonBtn) {
+    els.mmOpenLessonBtn.addEventListener("click", () => {
+      if (!state.mmSelectedNodeId) return;
+      const targetNodeId = state.mmSelectedNodeId;
+      const targetSubId = state.mmSelectedSubtopicId;
+      closeMindMapModal();
+      state.activeSubtopicId = targetSubId || null;
+      state.expandedNodes[targetNodeId] = true;
+      selectRoadmapNode(targetNodeId);
+      setMobilePane("lesson");
+    });
+  }
+  if (els.mmAskTutorBtn) {
+    els.mmAskTutorBtn.addEventListener("click", () => {
+      if (!state.roadmap || !state.mmSelectedNodeId) return;
+      const node = (state.roadmap.nodes || []).find((n) => n.id === state.mmSelectedNodeId);
+      const sub = node && state.mmSelectedSubtopicId
+        ? (node.subtopics || []).find((s) => s.id === state.mmSelectedSubtopicId)
+        : null;
+      const topic = sub ? `${node.title}: ${sub.title}` : (node ? node.title : state.roadmap.title);
+      closeMindMapModal();
+      state.activeSubtopicId = sub ? sub.id : null;
+      state.expandedNodes[state.mmSelectedNodeId] = true;
+      selectRoadmapNode(state.mmSelectedNodeId);
+      setMobilePane("tutor");
+      sendChatQuery(`Explain ${topic} simply with key points`, {
+        nodeId: state.mmSelectedNodeId,
+        subtopic: sub ? sub.title : null,
+        tutorMode: "explain",
+      });
+    });
+  }
+  if (els.activeSubtopicPill) {
+    els.activeSubtopicPill.addEventListener("click", () => {
+      state.activeSubtopicId = null;
+      renderRoadmap();
+      renderNodeDetails(null);
+    });
+  }
+  window.addEventListener("resize", () => {
+    if (els.mindMapModal && !els.mindMapModal.hidden) {
+      drawMindMapEdges();
     }
   });
 
@@ -1078,10 +2114,8 @@
     els.onboardingModal.hidden = true;
   });
 
-  [els.stopBtn, els.hubStopBtn].forEach((btn) => {
-    btn.addEventListener("click", () => {
-      if (state.abortController) state.abortController.abort();
-    });
+  els.hubStopBtn.addEventListener("click", () => {
+    if (state.abortController) state.abortController.abort();
   });
 
   const wireComposer = (formEl, inputEl, countEl) => {
@@ -1107,13 +2141,15 @@
     });
   };
 
-  wireComposer(els.chatForm, els.queryInput, els.charCount);
   wireComposer(els.hubChatForm, els.hubQueryInput, els.hubCharCount);
 
   document.querySelectorAll(".tutor-action-chip").forEach((chip) => {
     chip.addEventListener("click", () => {
       const node = getActiveNode();
-      const topic = node ? node.title : (state.roadmap ? state.roadmap.title : "this course");
+      const sub = getActiveSubtopic();
+      const topic = sub
+        ? `${node ? `${node.title}: ` : ""}${sub.title}`
+        : (node ? node.title : (state.roadmap ? state.roadmap.title : "this course"));
       const mode = chip.dataset.tutorMode || "explain";
       const promptMap = {
         explain: `Explain ${topic} simply with key points`,
@@ -1129,12 +2165,6 @@
     const topic = node ? node.title : (state.roadmap ? state.roadmap.title : "weak topics");
     setMobilePane("tutor");
     sendChatQuery(`Quiz me with 3 MCQs on ${topic}`, { tutorMode: "quiz" });
-  });
-
-  els.emptyState.querySelectorAll(".chip").forEach((chip) => {
-    chip.addEventListener("click", () => {
-      sendChatQuery(chip.dataset.query || chip.textContent);
-    });
   });
 
   els.activeNodeStatusSelect.addEventListener("change", () => {
@@ -1155,7 +2185,13 @@
 
   els.loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    await performLogin(els.loginUserId.value, els.loginUserName.value);
+    const role = isAdminRoute ? "admin" : "student";
+    await performLogin(
+      els.loginUserId.value,
+      els.loginUserName.value,
+      role,
+      isAdminRoute ? els.loginAdminKey.value : ""
+    );
   });
 
   els.courseSearchInput.addEventListener("input", () => {
@@ -1172,41 +2208,113 @@
 
   els.onboardingForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const course = els.courseSearchInput.value.trim();
-    if (!course) return;
+    const rawCourse = (state.selectedCourseTitle || els.courseSearchInput.value || "").trim();
+    const matched = findAvailableCourse(rawCourse);
+    if (!matched) {
+      els.onboardingStatus.textContent = "Please choose one of the available courses listed above.";
+      els.onboardingStatus.className = "kb-status err";
+      if (els.onboardingSubmitBtn) els.onboardingSubmitBtn.disabled = true;
+      return;
+    }
+    const course = matched.title;
     els.onboardingSubmitBtn.disabled = true;
-    els.onboardingStatus.textContent = "Generating your personalized learning path...";
+    els.onboardingStatus.textContent = "Preparing diagnostic questions for your level...";
     els.onboardingStatus.className = "kb-status";
 
     try {
-      const res = await fetch(`${getApiBase()}/onboarding`, {
+      const res = await fetch(`${getApiBase()}/assessment/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           user_id: state.settings.userId || "student_001",
           name: state.settings.userName || null,
-          selected_course: course,
+          course_title: course,
           skill_level: state.selectedSkillLevel,
           learning_goal: els.learningGoalInput.value.trim(),
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+      els.onboardingStatus.textContent = "";
+      renderDiagnosticQuiz(data);
+    } catch (err) {
+      els.onboardingStatus.textContent = `Could not generate assessment: ${err.message}`;
+      els.onboardingStatus.className = "kb-status err";
+    } finally {
+      els.onboardingSubmitBtn.disabled = false;
+    }
+  });
+
+  els.assessmentBackBtn.addEventListener("click", () => {
+    els.assessmentStep.hidden = true;
+    els.courseQuestionStep.hidden = false;
+    syncModalStepper("course");
+  });
+
+  if (els.toggleVideoBtn) {
+    els.toggleVideoBtn.addEventListener("click", () => {
+      state.videoMinimized = !state.videoMinimized;
+      els.videoStage.classList.toggle("is-minimized", state.videoMinimized);
+      els.toggleVideoBtn.textContent = state.videoMinimized ? "Show Video" : "Minimize";
+      els.toggleVideoBtn.setAttribute("aria-expanded", String(!state.videoMinimized));
+    });
+  }
+
+  els.assessmentForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const pending = state.pendingAssessment;
+    const questions = (pending && pending.questions) || [];
+    if (!pending || !questions.length) return;
+
+    const missing = questions.filter((q) => state.assessmentAnswers[q.id] === undefined);
+    if (missing.length > 0) {
+      els.assessmentStatus.textContent = `Please answer all ${questions.length} questions (${missing.length} remaining).`;
+      els.assessmentStatus.className = "kb-status err";
+      return;
+    }
+
+    els.assessmentSubmitBtn.disabled = true;
+    els.assessmentStatus.textContent = "Scoring assessment & building your personalized roadmap...";
+    els.assessmentStatus.className = "kb-status";
+
+    try {
+      const res = await fetch(`${getApiBase()}/assessment/submit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: state.settings.userId || "student_001",
+          name: state.settings.userName || null,
+          assessment_id: pending.assessment_id,
+          course_title: pending.course_title,
+          skill_level: pending.skill_level || state.selectedSkillLevel,
+          learning_goal: els.learningGoalInput.value.trim(),
+          answers: state.assessmentAnswers,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+
       state.roadmap = data.roadmap;
-      const firstNode = (state.roadmap && state.roadmap.nodes && state.roadmap.nodes[0]) || null;
-      state.activeNodeId = firstNode ? firstNode.id : null;
+      state.activeSubtopicId = null;
+      state.expandedNodes = {};
+      const nodes = (state.roadmap && state.roadmap.nodes) || [];
+      const preferred =
+        nodes.find((n) => n.assessment_badge === "needs_review") ||
+        nodes[0] ||
+        null;
+      state.activeNodeId = preferred ? preferred.id : null;
       els.onboardingModal.hidden = true;
-      setMode("hub");
+      els.assessmentStep.hidden = true;
       renderRoadmap();
       if (state.activeNodeId) {
         await selectRoadmapNode(state.activeNodeId);
       }
-      els.onboardingStatus.textContent = "";
+      els.assessmentStatus.textContent = "";
     } catch (err) {
-      els.onboardingStatus.textContent = `Could not start path: ${err.message}`;
-      els.onboardingStatus.className = "kb-status err";
+      els.assessmentStatus.textContent = `Could not submit assessment: ${err.message}`;
+      els.assessmentStatus.className = "kb-status err";
     } finally {
-      els.onboardingSubmitBtn.disabled = false;
+      els.assessmentSubmitBtn.disabled = false;
     }
   });
 
@@ -1233,7 +2341,11 @@
     setKbStatus("Uploading file to S3...");
 
     try {
-      const res = await fetch(`${getApiBase()}/upload-file`, { method: "POST", body: formData });
+      const res = await fetch(`${getApiBase()}/upload-file`, {
+        method: "POST",
+        headers: getAdminHeaders(),
+        body: formData,
+      });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
       setKbStatus(`Uploaded: ${data.filename || file.name}`, "ok");
@@ -1252,7 +2364,10 @@
     try {
       const courseName = els.uploadCourseName.value.trim();
       const qs = courseName ? `?course_name=${encodeURIComponent(courseName)}` : "";
-      const res = await fetch(`${getApiBase()}/extract-file${qs}`, { method: "POST" });
+      const res = await fetch(`${getApiBase()}/extract-file${qs}`, {
+        method: "POST",
+        headers: getAdminHeaders(),
+      });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
       await loadSuggestions();
@@ -1277,7 +2392,7 @@
     try {
       const res = await fetch(`${getApiBase()}/roadmap/generate`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: getAdminHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ course_title: courseName, use_chroma_toc: true, fetch_youtube: true }),
       });
       const data = await res.json().catch(() => ({}));
@@ -1285,7 +2400,6 @@
       if (data.roadmap && data.roadmap.roadmap_id) {
         await loadRoadmapById(data.roadmap.roadmap_id);
         await loadSuggestions();
-        setMode("hub");
       }
       setKbStatus(`Generated roadmap: ${courseName}`, "ok");
     } catch (err) {
@@ -1302,7 +2416,7 @@
     try {
       const res = await fetch(`${getApiBase()}/roadmap/generate-all`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: getAdminHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ only_missing: true, fetch_youtube: true, status: "published" }),
       });
       const data = await res.json().catch(() => ({}));
@@ -1335,7 +2449,10 @@
     els.deleteCollectionBtn.disabled = true;
     setKbStatus("Deleting collection...");
     try {
-      const res = await fetch(`${getApiBase()}/delete-collection`, { method: "DELETE" });
+      const res = await fetch(`${getApiBase()}/delete-collection`, {
+        method: "DELETE",
+        headers: getAdminHeaders(),
+      });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
       setKbStatus(data.message || "Collection deleted.", "ok");
@@ -1363,7 +2480,8 @@
     saveSettings();
     checkHealth();
     if (state.settings.userId) {
-      performLogin(state.settings.userId, state.settings.userName);
+      const nextRole = state.isAdmin ? "admin" : "student";
+      performLogin(state.settings.userId, state.settings.userName, nextRole, state.adminKey);
     }
   };
 
@@ -1379,20 +2497,15 @@
       return null;
     }
   })();
-  applyTheme(savedTheme === "light" ? "light" : "dark");
+  applyTheme(savedTheme === "dark" ? "dark" : "light");
+  syncAdminUi();
 
-  if (state.sessions.length > 0) {
-    state.activeSessionId = state.sessions[0].sessionId;
-  } else {
-    createSession();
-  }
-  renderSessions();
+  loadUserSessions(state.settings.userId);
   setNotesTab("summary");
   setMobilePane("lesson");
-  setMode("hub");
   checkHealth();
-  if (state.settings.userId) {
-    performLogin(state.settings.userId, state.settings.userName);
+  if (!isAdminRoute && state.settings.userId) {
+    performLogin(state.settings.userId, state.settings.userName, "student", "");
   } else {
     openOnboardingModal(false);
   }

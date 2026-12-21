@@ -2,6 +2,11 @@ from pydantic import BaseModel, Field
 from typing import Any, Dict, List, Literal, Optional, Union
 
 
+class ChatMessageTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(..., min_length=1, max_length=4000)
+
+
 class ChatRequest(BaseModel):
     query: str = Field(..., min_length=2, max_length=500, description="User question")
     user_id: Optional[Union[str, int]] = Field(default=None, description="User or student identifier")
@@ -11,9 +16,11 @@ class ChatRequest(BaseModel):
     lms_name: Optional[str] = Field(default=None, description="LMS display name")
     roadmap_id: Optional[str] = Field(default=None, description="Active roadmap identifier")
     node_id: Optional[str] = Field(default=None, description="Selected roadmap node identifier")
+    subtopic: Optional[str] = Field(default=None, max_length=200, description="Selected subtopic title for scoped tutoring")
     course_slug: Optional[str] = Field(default=None, description="Active course slug for scoping retrieval")
     tutor_mode: Literal["qa", "explain", "example", "quiz"] = Field(default="qa", description="AI Tutor response style")
     filters: Optional[Dict[str, Any]] = Field(default=None, description="Optional metadata filter for Chroma/BM25 retrieval")
+    chat_history: Optional[List[ChatMessageTurn]] = Field(default=None, description="Recent conversation turns for multi-turn chaining")
 
 
 class SourceReference(BaseModel):
@@ -27,6 +34,7 @@ class SourceReference(BaseModel):
 class ChatData(BaseModel):
     content: str
     source_file: List[SourceReference] = Field(default_factory=list)
+    suggested_questions: List[str] = Field(default_factory=list)
     response_id: str
     history_title: Optional[str] = None
     input_tokens: int = 0
@@ -41,14 +49,34 @@ class ChatResponse(BaseModel):
 class LoginRequest(BaseModel):
     user_id: str = Field(..., min_length=1, max_length=120, description="User or student identifier")
     name: Optional[str] = Field(default=None, max_length=120, description="Display name")
+    role: Literal["student", "admin"] = Field(default="student", description="Requested login role")
+    admin_key: Optional[str] = Field(default=None, max_length=200, description="Optional admin passcode when ADMIN_PASSCODE is configured")
 
 
 class OnboardingRequest(BaseModel):
     user_id: str = Field(..., min_length=1, max_length=120)
     name: Optional[str] = Field(default=None, max_length=120)
     selected_course: str = Field(..., min_length=1, max_length=200)
-    skill_level: Literal["beginner", "intermediate", "advanced"] = Field(default="beginner")
+    skill_level: Literal["zero", "novice", "beginner", "intermediate", "professional", "advanced"] = Field(default="zero")
     learning_goal: Optional[str] = Field(default="", max_length=300)
+
+
+class AssessmentGenerateRequest(BaseModel):
+    user_id: str = Field(..., min_length=1, max_length=120)
+    name: Optional[str] = Field(default=None, max_length=120)
+    course_title: str = Field(..., min_length=1, max_length=200)
+    skill_level: Literal["zero", "novice", "beginner", "intermediate", "professional", "advanced"] = Field(default="zero")
+    learning_goal: Optional[str] = Field(default="", max_length=300)
+
+
+class AssessmentSubmitRequest(BaseModel):
+    user_id: str = Field(..., min_length=1, max_length=120)
+    name: Optional[str] = Field(default=None, max_length=120)
+    assessment_id: str = Field(..., min_length=1, max_length=120)
+    course_title: str = Field(..., min_length=1, max_length=200)
+    skill_level: Literal["zero", "novice", "beginner", "intermediate", "professional", "advanced"] = Field(default="zero")
+    learning_goal: Optional[str] = Field(default="", max_length=300)
+    answers: Dict[str, int] = Field(..., description="Map of question id (e.g. q1..q5) to chosen 0-based option index")
 
 
 class RoadmapGenerateRequest(BaseModel):
@@ -75,4 +103,5 @@ class RoadmapStatusUpdate(BaseModel):
 class NodeProgressUpdate(BaseModel):
     user_id: str = Field(..., min_length=1, max_length=120)
     node_id: str = Field(..., min_length=1, max_length=120)
+    subtopic_id: Optional[str] = Field(default=None, max_length=160)
     status: Literal["pending", "in_progress", "completed", "skipped"]
