@@ -1,10 +1,23 @@
 # pycache file
 __pycache__/
 # Virtual env
+.venv/
 venv/
 # env
 .env
+.env.*
 # next
 selen.py
+app/scripts/web_scrape.py
 # db
 chroma_db/
+# logs & caches
+.pytest_cache/
+*.log
+
+.github/
+
+.vscode/
+
+DEPLOYMENT.md
+README.md

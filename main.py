@@ -15,6 +15,7 @@ from app import constant as CONSTANT
 from app import data_access as S3_FILE
 from app import get_chroma_client, mongodb_conn
 from app import roadmap_service as ROADMAP
+from app.auth import create_access_token, decode_access_token
 from app.models import (
     AssessmentGenerateRequest,
     AssessmentSubmitRequest,
@@ -28,7 +29,10 @@ from app.models import (
     RoadmapStatusUpdate,
 )
 from app.scripts import pdf_scrape as PDF_SCRAPE
-from app.scripts import web_scrape as WEB_SCRAPE
+try:
+    from app.scripts import web_scrape as WEB_SCRAPE
+except ImportError:
+    WEB_SCRAPE = None
 from app.views import (
     generate_history_title,
     generate_rag_response,
@@ -69,17 +73,41 @@ async def serve_frontend():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Frontend not found.")
     return FileResponse(index_path)
 
-def _require_admin(
-    x_user_id: str | None = Header(default=None),
-    x_admin_key: str | None = Header(default=None),
-) -> str:
-    """Restrict Knowledge Base and roadmap administration endpoints to admin users."""
-    if not ROADMAP.is_admin_user(user_id=x_user_id, admin_key=x_admin_key):
+def _extract_bearer_token(authorization: str | None) -> str:
+    raw = (authorization or "").strip()
+    if raw.lower().startswith("bearer "):
+        return raw[7:].strip()
+    return ""
+
+
+def _require_auth(authorization: str | None = Header(default=None)) -> dict:
+    """Validate HS256 JWT Bearer token for student and admin endpoints."""
+    token = _extract_bearer_token(authorization)
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    try:
+        return decode_access_token(token)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=str(exc),
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+
+def _require_admin(authorization: str | None = Header(default=None)) -> str:
+    """Restrict Knowledge Base and roadmap administration endpoints to admin JWT callers."""
+    payload = _require_auth(authorization=authorization)
+    if payload.get("role") != "admin":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Admin privileges required for Knowledge Base operations.",
         )
-    return (x_user_id or "admin").strip()
+    return str(payload.get("sub") or "admin")
 
 
 @app.post("/upload-file", status_code=status.HTTP_201_CREATED, dependencies=[Depends(_require_admin)])
@@ -189,6 +217,11 @@ async def upload_website_scrape(
     max_pages: int = Query(default=20, ge=1, le=50),
 ):
   """Crawl website documentation pages for a course, index into ChromaDB, and register in course_catalog."""
+  if WEB_SCRAPE is None:
+    raise HTTPException(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail="Website scraping module is disabled in this deployment.",
+    )
   try:
     crawler = WEB_SCRAPE.WebScrapping(source_url=str(url), course_name=course_name, max_pages=max_pages)
     scraped_data = await asyncio.to_thread(crawler.scrape_webpages)
@@ -326,9 +359,10 @@ async def _finalize_and_log_chat(
 
 
 @app.post("/chat", response_model=ChatResponse, status_code=status.HTTP_200_OK)
-async def chat_endpoint(request: ChatRequest):
+async def chat_endpoint(request: ChatRequest, auth_user: dict = Depends(_require_auth)):
     """Receive user query, run RAG pipeline, log conversation turn, and return structured response."""
     started_at = datetime.now(timezone.utc)
+    request.user_id = auth_user["sub"]
     user_query = " ".join(request.query.split())
     response_id = str(uuid.uuid4())
     session_id = request.session_id or str(uuid.uuid4())
@@ -394,9 +428,10 @@ async def chat_endpoint(request: ChatRequest):
 
 
 @app.post("/chat/stream")
-async def chat_stream_endpoint(request: ChatRequest):
+async def chat_stream_endpoint(request: ChatRequest, auth_user: dict = Depends(_require_auth)):
     """Stream RAG answer token-by-token over Server-Sent Events and emit final metadata and sources."""
     started_at = datetime.now(timezone.utc)
+    request.user_id = auth_user["sub"]
     user_query = " ".join(request.query.split())
     response_id = str(uuid.uuid4())
     session_id = request.session_id or str(uuid.uuid4())
@@ -500,9 +535,9 @@ def delete_chroma_collection():
 
 @app.post("/auth/login", status_code=status.HTTP_200_OK)
 async def auth_login(request: LoginRequest):
-    """Identify user, resolve admin/student role, and return onboarding state plus course suggestions."""
+    """Authenticate student or admin user, issue an HS256 JWT, and return onboarding state."""
     try:
-        return await asyncio.to_thread(
+        session = await asyncio.to_thread(
             ROADMAP.login_user,
             request.user_id,
             request.name,
@@ -511,6 +546,29 @@ async def auth_login(request: LoginRequest):
         )
     except PermissionError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc))
+
+    access_token, expires_in = create_access_token(
+        user_id=session["user_id"],
+        role=session["role"],
+        name=session.get("name") or "",
+    )
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+        "expires_in": expires_in,
+        **session,
+    }
+
+
+@app.get("/auth/me", status_code=status.HTTP_200_OK)
+async def auth_me(auth_user: dict = Depends(_require_auth)):
+    """Validate active JWT token and return backend-authoritative onboarding & profile state."""
+    return await asyncio.to_thread(
+        ROADMAP.get_authenticated_session,
+        auth_user["sub"],
+        auth_user.get("role", "student"),
+        auth_user.get("name"),
+    )
 
 
 @app.get("/courses/suggestions", status_code=status.HTTP_200_OK)
@@ -521,26 +579,26 @@ async def course_suggestions(q: str = Query(default="", description="Optional co
 
 
 @app.post("/onboarding", status_code=status.HTTP_200_OK)
-async def save_onboarding(request: OnboardingRequest):
+async def save_onboarding(request: OnboardingRequest, auth_user: dict = Depends(_require_auth)):
     """Store user learning preferences and return their active personalized roadmap."""
     try:
         return await ROADMAP.complete_onboarding(
-            user_id=request.user_id,
+            user_id=auth_user["sub"],
             selected_course=request.selected_course,
             skill_level=request.skill_level,
             learning_goal=request.learning_goal or "",
-            name=request.name,
+            name=request.name or auth_user.get("name"),
         )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
 
 
 @app.post("/assessment/generate", status_code=status.HTTP_200_OK)
-async def generate_assessment_endpoint(request: AssessmentGenerateRequest):
+async def generate_assessment_endpoint(request: AssessmentGenerateRequest, auth_user: dict = Depends(_require_auth)):
     """Generate a 5-question level-calibrated diagnostic assessment for an available course."""
     try:
         return await ROADMAP.generate_diagnostic_assessment(
-            user_id=request.user_id,
+            user_id=auth_user["sub"],
             course_title=request.course_title,
             skill_level=request.skill_level,
             learning_goal=request.learning_goal or "",
@@ -550,17 +608,17 @@ async def generate_assessment_endpoint(request: AssessmentGenerateRequest):
 
 
 @app.post("/assessment/submit", status_code=status.HTTP_200_OK)
-async def submit_assessment_endpoint(request: AssessmentSubmitRequest):
+async def submit_assessment_endpoint(request: AssessmentSubmitRequest, auth_user: dict = Depends(_require_auth)):
     """Grade diagnostic assessment, save score + course details, and build personalized roadmap."""
     try:
         return await ROADMAP.submit_diagnostic_assessment(
-            user_id=request.user_id,
+            user_id=auth_user["sub"],
             assessment_id=request.assessment_id,
             course_title=request.course_title,
             skill_level=request.skill_level,
             answers=request.answers,
             learning_goal=request.learning_goal or "",
-            name=request.name,
+            name=request.name or auth_user.get("name"),
         )
     except ValueError as exc:
         code = status.HTTP_400_BAD_REQUEST if "not available" in str(exc).lower() else status.HTTP_404_NOT_FOUND
@@ -604,31 +662,46 @@ async def update_roadmap_status_endpoint(roadmap_id: str, request: RoadmapStatus
 
 
 @app.get("/roadmap/{roadmap_id}", status_code=status.HTTP_200_OK)
-async def get_roadmap_endpoint(roadmap_id: str, user_id: str | None = Query(default=None)):
-    """Return roadmap graph merged with student progress and assessment weak/strong topics."""
-    merged = await asyncio.to_thread(ROADMAP.get_merged_roadmap, roadmap_id, user_id)
+async def get_roadmap_endpoint(
+    roadmap_id: str,
+    user_id: str | None = Query(default=None),
+    auth_user: dict = Depends(_require_auth),
+):
+    """Return roadmap graph merged with authenticated student's progress and assessment weak/strong topics."""
+    resolved_uid = auth_user["sub"] or user_id
+    merged = await asyncio.to_thread(ROADMAP.get_merged_roadmap, roadmap_id, resolved_uid)
     if merged is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Roadmap '{roadmap_id}' not found.")
     return merged
 
 
 @app.get("/roadmap/{roadmap_id}/node/{node_id}", status_code=status.HTTP_200_OK)
-async def get_roadmap_node_endpoint(roadmap_id: str, node_id: str, user_id: str | None = Query(default=None)):
+async def get_roadmap_node_endpoint(
+    roadmap_id: str,
+    node_id: str,
+    user_id: str | None = Query(default=None),
+    auth_user: dict = Depends(_require_auth),
+):
     """Return node YouTube videos, external links, grounded summary, and S3 sources."""
-    detail = await asyncio.to_thread(ROADMAP.get_node_detail, roadmap_id, node_id, user_id)
+    resolved_uid = auth_user["sub"] or user_id
+    detail = await asyncio.to_thread(ROADMAP.get_node_detail, roadmap_id, node_id, resolved_uid)
     if detail is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Roadmap or node not found.")
     return detail
 
 
 @app.patch("/roadmap/{roadmap_id}/progress", status_code=status.HTTP_200_OK)
-async def update_roadmap_progress_endpoint(roadmap_id: str, request: NodeProgressUpdate):
-    """Update a student's node or subtopic completion status and return updated merged roadmap."""
+async def update_roadmap_progress_endpoint(
+    roadmap_id: str,
+    request: NodeProgressUpdate,
+    auth_user: dict = Depends(_require_auth),
+):
+    """Update authenticated student's node or subtopic completion status and return updated merged roadmap."""
     try:
         updated = await asyncio.to_thread(
             ROADMAP.update_progress,
             roadmap_id,
-            request.user_id,
+            auth_user["sub"],
             request.node_id,
             request.status,
             request.subtopic_id,

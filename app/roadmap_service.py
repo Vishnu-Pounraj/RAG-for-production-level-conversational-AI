@@ -1140,6 +1140,28 @@ def is_admin_user(user_id: str | None = None, admin_key: str | None = None) -> b
     return bool(clean_uid) and clean_uid in admin_ids
 
 
+def get_authenticated_session(
+    user_id: str,
+    role: str = "student",
+    name: str | None = None,
+) -> dict[str, Any]:
+    """Return authoritative profile, onboarding requirement, and suggestions for a JWT-authenticated user."""
+    clean_uid = user_id.strip()
+    is_admin = role == "admin"
+    resolved_role = "admin" if is_admin else "student"
+    profile = _store.get_user_profile(clean_uid)
+    require_onboarding = not (profile and profile.get("active_roadmap_id"))
+    return {
+        "user_id": clean_uid,
+        "name": (profile or {}).get("name") or (name or clean_uid),
+        "role": resolved_role,
+        "is_admin": is_admin,
+        "require_onboarding": require_onboarding,
+        "profile": profile,
+        "suggestions": get_course_suggestions(),
+    }
+
+
 def login_user(
     user_id: str,
     name: str | None = None,

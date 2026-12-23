@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 from rank_bm25 import BM25Okapi
 from . import constant as CONSTANT
 from . import get_chroma_client
+from .embeddings import get_embeddings
 
 load_dotenv()
 
@@ -41,18 +42,12 @@ class HybridRetrieval:
         self.reranker = self._load_reranker(reranker_model)
 
     def _load_embeddings(self, model_name: str):
-        from langchain_huggingface import HuggingFaceEmbeddings
-        try:
-            return HuggingFaceEmbeddings(
-                model_name=model_name,
-                model_kwargs={"local_files_only": True},
-                encode_kwargs={"normalize_embeddings": True},
-            )
-        except Exception:
-            logger.info(f"Local embedding cache miss for '{model_name}'; downloading from HuggingFace...")
-            return HuggingFaceEmbeddings(model_name=model_name, encode_kwargs={"normalize_embeddings": True})
+        return get_embeddings(model_name)
 
     def _load_reranker(self, reranker_model: str):
+        if os.getenv("ENABLE_LOCAL_RERANKER", "false").strip().lower() != "true":
+            logger.info("Using lightweight BM25 + RRF ranking (local CrossEncoder disabled).")
+            return None
         logger.info(f"Loading Reranker: {reranker_model}...")
         try:
             from sentence_transformers import CrossEncoder
@@ -146,7 +141,11 @@ class HybridRetrieval:
         if total_count <= 0 or top_k <= 0:
             return []
 
-        query_embedding = self.embedding.embed_query(query)
+        try:
+            query_embedding = self.embedding.embed_query(query)
+        except Exception as exc:
+            logger.warning(f"Dense embedding unavailable ({exc}); falling back to BM25 sparse search.")
+            return []
         query_kwargs = {
             "query_embeddings": [query_embedding],
             "n_results": min(top_k, total_count),

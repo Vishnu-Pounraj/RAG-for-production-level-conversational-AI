@@ -13,7 +13,6 @@ from typing import Any
 from urllib.parse import urlparse
 
 import chromadb
-import cv2
 import docx
 from docx.oxml.table import CT_Tbl
 from docx.oxml.text.paragraph import CT_P
@@ -23,9 +22,7 @@ from dotenv import load_dotenv
 import numpy as np
 from PIL import Image
 import pymupdf as fitz
-import pytesseract
 from langchain_core.documents import Document
-from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 try:
     from pptx import Presentation
@@ -37,6 +34,7 @@ except ImportError:
 from app import constant as CONSTANT
 from app import data_access as S3_DATA
 from app import get_chroma_client
+from app.embeddings import get_embeddings
 
 try:
     import openpyxl
@@ -46,8 +44,6 @@ except ImportError:
 load_dotenv()
 
 _DEFAULT_TESSERACT_PATH = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
-if os.path.exists(_DEFAULT_TESSERACT_PATH):
-    pytesseract.pytesseract.tesseract_cmd = _DEFAULT_TESSERACT_PATH
 
 logger = logging.getLogger(__name__)
 
@@ -335,6 +331,11 @@ class PDFExtractor:
         if self._tesseract_available is False:
             return ""
         try:
+            import cv2
+            import pytesseract
+
+            if os.path.exists(_DEFAULT_TESSERACT_PATH):
+                pytesseract.pytesseract.tesseract_cmd = _DEFAULT_TESSERACT_PATH
             image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
             if image.width < 32 or image.height < 32:
                 return ""
@@ -344,11 +345,15 @@ class PDFExtractor:
             text = pytesseract.image_to_string(thresh).strip()
             self._tesseract_available = True
             return text
-        except pytesseract.TesseractNotFoundError:
+        except ImportError:
             self._tesseract_available = False
-            logger.warning("Tesseract OCR executable not found; skipping image OCR.")
+            logger.warning("OCR dependencies (cv2/pytesseract) unavailable; skipping image OCR.")
             return ""
         except Exception as img_err:
+            if img_err.__class__.__name__ == "TesseractNotFoundError":
+                self._tesseract_available = False
+                logger.warning("Tesseract OCR executable not found; skipping image OCR.")
+                return ""
             logger.warning(f"Failed to OCR image ({context_label}): {img_err}")
             return ""
 
@@ -1035,7 +1040,7 @@ class PDFExtractor:
             f"Using Collection: '{collection_name}' (Existing Count: {collection.count()})"
         )
 
-        embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+        embeddings = get_embeddings("all-MiniLM-L6-v2")
 
         ids = [str(uuid.uuid4()) for _ in chunks]
         texts = [chunk.page_content for chunk in chunks]

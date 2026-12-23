@@ -21,11 +21,11 @@
 </head>
 
 <body>
-  <div class="app-shell">
-    <!-- SLIM 56px TOP BAR -->
+  <div class="app-shell" id="appShell" hidden>
+    <!-- SLIM 52px CLEAN TOP BAR -->
     <header class="topbar">
       <div class="topbar-left">
-        <div class="brand-mark" aria-hidden="true">GWSS</div>
+        <div class="brand-mark" aria-hidden="true">VIS</div>
         <div class="course-identity">
           <div class="course-title-row">
             <h1 id="chatTitle">Learning Hub</h1>
@@ -48,7 +48,8 @@
         <button class="btn btn-secondary btn-sm" id="switchCourseBtn" type="button">Switch Course</button>
         <button class="btn btn-secondary btn-sm" id="openKbDrawerBtn" type="button" hidden>Manage KB</button>
         <button class="user-badge" id="userBadge" type="button"
-          title="Switch user or sign in as Admin">student_001</button>
+          title="Active account">student_001</button>
+        <button class="btn btn-ghost btn-sm" id="signOutBtn" type="button" title="Sign out and switch account">Sign Out</button>
       </div>
     </header>
 
@@ -65,19 +66,19 @@
       <aside class="roadmap-panel" id="roadmapPanel" data-pane="roadmap">
         <div class="roadmap-panel-header">
           <button class="mindmap-launch-btn" id="openMindMapBtn" type="button"
-            title="Open interactive graphical Mind-Map">
-            <span class="mindmap-launch-copy">
-              <strong>Open Graphical Roadmap ↗</strong>
-              <small>Full Mind-Map &amp; all subtopics</small>
-            </span>
-            <svg class="mindmap-launch-icon" viewBox="0 0 36 28" aria-hidden="true">
-              <path d="M5 14 C12 14, 12 6, 19 6 M5 14 L19 14 M5 14 C12 14, 12 22, 19 22" fill="none"
-                stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-              <circle cx="5" cy="14" r="3" fill="currentColor" />
-              <rect x="19" y="3" width="13" height="6" rx="3" fill="currentColor" opacity="0.9" />
-              <rect x="19" y="11" width="13" height="6" rx="3" fill="currentColor" />
-              <rect x="19" y="19" width="13" height="6" rx="3" fill="currentColor" opacity="0.82" />
+            title="Open graphical Mind-Map">
+            <svg class="mindmap-launch-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="5" cy="12" r="2.2" fill="currentColor" />
+              <path d="M7.2 12 C11 12, 11 6, 15 6 M7.2 12 L15 12 M7.2 12 C11 12, 11 18, 15 18" fill="none"
+                stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              <circle cx="17.5" cy="6" r="2" fill="currentColor" />
+              <circle cx="17.5" cy="12" r="2" fill="currentColor" />
+              <circle cx="17.5" cy="18" r="2" fill="currentColor" />
             </svg>
+            <span class="mindmap-launch-copy">
+              <strong>Graphical Roadmap ↗</strong>
+              <small>Vertical mind-map &amp; all subtopics</small>
+            </span>
           </button>
           <div class="roadmap-header-top">
             <div>
@@ -185,7 +186,7 @@
         </div>
       </main>
 
-      <!-- 3. RIGHT RAIL: FULL-HEIGHT DOCKED AI TUTOR CHAT -->
+      <!-- 3. RIGHT RAIL: CLEAN FULL-HEIGHT AI TUTOR CHAT -->
       <aside class="tutor-rail" id="hubChatCard" data-pane="tutor">
         <div class="tutor-header">
           <div class="tutor-header-top">
@@ -194,21 +195,20 @@
               <h3>AI Tutor</h3>
             </div>
             <div class="tutor-header-actions">
-              <button class="btn btn-secondary btn-xs" id="clearChatBtn" type="button"
-                title="Clear messages in this chat">Clear</button>
-              <button class="btn btn-secondary btn-xs" id="clearAllChatsBtn" type="button"
-                title="Clear all chat tabs">Clear All</button>
-              <button class="btn btn-secondary btn-xs" id="newChatBtn" type="button" title="Start a new chat tab">+
-                New</button>
+              <button class="btn btn-secondary btn-xs" id="newChatBtn" type="button" title="Start a new chat tab">+ New</button>
+              <div class="tutor-menu-wrap">
+                <button class="btn btn-ghost btn-xs tutor-menu-btn" id="tutorMenuBtn" type="button" aria-haspopup="true" aria-expanded="false" title="Chat tab actions">⋯</button>
+                <div class="tutor-menu-popover" id="tutorMenuPopover" hidden role="menu">
+                  <button class="tutor-menu-item" id="clearChatBtn" type="button" role="menuitem">Clear current chat</button>
+                  <button class="tutor-menu-item" id="deleteChatTabBtn" type="button" role="menuitem">Delete active tab</button>
+                  <button class="tutor-menu-item is-danger" id="clearAllChatsBtn" type="button" role="menuitem">Clear all chat tabs</button>
+                </div>
+              </div>
             </div>
           </div>
           <div class="tutor-header-sub">
             <span class="tutor-scope" id="tutorScopeLabel">Scoped to active topic</span>
-            <div class="tutor-session-wrap">
-              <select class="session-select" id="hubSessionSelect" aria-label="Switch conversation"></select>
-              <button class="btn btn-ghost btn-xs tutor-del-tab-btn" id="deleteChatTabBtn" type="button"
-                title="Delete active chat tab" aria-label="Delete active chat tab">×</button>
-            </div>
+            <select class="session-select" id="hubSessionSelect" aria-label="Switch conversation"></select>
           </div>
         </div>
 
@@ -216,8 +216,8 @@
 
         <div class="tutor-footer">
           <div class="tutor-quick-actions">
-            <button class="chip tutor-action-chip" type="button" data-tutor-mode="explain">Explain Simply</button>
-            <button class="chip tutor-action-chip" type="button" data-tutor-mode="example">Show Example</button>
+            <button class="chip tutor-action-chip" type="button" data-tutor-mode="explain">Explain</button>
+            <button class="chip tutor-action-chip" type="button" data-tutor-mode="example">Example</button>
             <button class="chip tutor-action-chip" type="button" data-tutor-mode="quiz">Quiz Me</button>
           </div>
           <form class="composer hub-composer" id="hubChatForm">
@@ -312,7 +312,12 @@
   </div>
 
   <!-- LOGIN & ONBOARDING MODAL -->
-  <div class="modal-backdrop" id="onboardingModal" hidden>
+  <div class="modal-backdrop is-fullscreen-gate" id="onboardingModal" hidden>
+    <button class="btn btn-secondary btn-xs gate-theme-toggle" id="gateThemeToggleBtn" type="button"
+      aria-label="Toggle light or dark theme" title="Switch Light / Dark theme">
+      <span id="gateThemeIcon" aria-hidden="true">☾</span>
+      <span id="gateThemeLabel">Dark</span>
+    </button>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
       <div class="modal-stepper" id="modalStepper" aria-label="Onboarding steps">
         <div class="stepper-item active" data-step="login">
@@ -332,10 +337,9 @@
       </div>
 
       <div class="modal-step" id="loginStep">
-        <span class="modal-badge" id="loginBadge">Step 1 · Student Login</span>
+        <span class="modal-badge" id="loginBadge" hidden>Sign In</span>
         <h2 id="onboardingTitle">Welcome to AI LMS Learning Hub</h2>
-        <p class="modal-sub" id="loginSubtitle">Sign in with your Student ID to load your saved roadmap, assessment
-          insights, and chat history.</p>
+        <p class="modal-sub" id="loginSubtitle">Sign in with your Student ID to complete setup and launch your personalized Learning Hub.</p>
         <form id="loginForm" class="modal-form">
           <label>
             <span id="loginIdLabel">Student / User ID</span>
@@ -359,7 +363,6 @@
       </div>
 
       <div class="modal-step" id="courseQuestionStep" hidden>
-        <span class="modal-badge">Step 2 · Personalize Your Learning Path</span>
         <h2>What do you want to learn?</h2>
         <p class="modal-sub">Select one of the available courses below to build your personalized assessment and roadmap.</p>
         <form id="onboardingForm" class="modal-form">
@@ -407,10 +410,9 @@
 
       <div class="modal-step" id="assessmentStep" hidden>
         <div class="assessment-modal-head">
-          <span class="modal-badge">Step 3 · 5-Question Diagnostic</span>
+          <h2 id="assessmentTitle">Quick Knowledge Check</h2>
           <span class="quiz-counter" id="assessmentProgressText">0 / 5 answered</span>
         </div>
-        <h2 id="assessmentTitle">Quick Knowledge Check</h2>
         <p class="modal-sub" id="assessmentSub">Answer these 5 questions so we can tailor your learning roadmap and AI
           Tutor to your current level.</p>
         <div class="progress-track" style="margin-bottom: 14px;">

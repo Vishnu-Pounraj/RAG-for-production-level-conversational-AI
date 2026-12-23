@@ -2,12 +2,14 @@
   const STORAGE_KEY = "lms_rag_sessions_v1";
   const SETTINGS_KEY = "lms_rag_settings_v1";
   const THEME_KEY = "lms_rag_theme_v1";
+  const TOKEN_KEY = "lms_rag_jwt_v1";
 
   const defaultBaseUrl =
     window.location.protocol === "file:" ? "http://127.0.0.1:8000" : window.location.origin;
   const isAdminRoute = window.location.pathname.replace(/\/+$/, "") === "/admin";
 
   const els = {
+    appShell: document.getElementById("appShell"),
     healthPill: document.getElementById("healthPill"),
     healthDot: document.getElementById("healthDot"),
     healthText: document.getElementById("healthText"),
@@ -17,9 +19,13 @@
     themeToggleBtn: document.getElementById("themeToggleBtn"),
     themeIcon: document.getElementById("themeIcon"),
     themeLabel: document.getElementById("themeLabel"),
+    gateThemeToggleBtn: document.getElementById("gateThemeToggleBtn"),
+    gateThemeIcon: document.getElementById("gateThemeIcon"),
+    gateThemeLabel: document.getElementById("gateThemeLabel"),
     switchCourseBtn: document.getElementById("switchCourseBtn"),
     openKbDrawerBtn: document.getElementById("openKbDrawerBtn"),
     userBadge: document.getElementById("userBadge"),
+    signOutBtn: document.getElementById("signOutBtn"),
     mobilePaneBar: document.getElementById("mobilePaneBar"),
     learningHubView: document.getElementById("learningHubView"),
 
@@ -66,6 +72,8 @@
     noResourcesMsg: document.getElementById("noResourcesMsg"),
 
     // AI Tutor right rail
+    tutorMenuBtn: document.getElementById("tutorMenuBtn"),
+    tutorMenuPopover: document.getElementById("tutorMenuPopover"),
     clearChatBtn: document.getElementById("clearChatBtn"),
     clearAllChatsBtn: document.getElementById("clearAllChatsBtn"),
     deleteChatTabBtn: document.getElementById("deleteChatTabBtn"),
@@ -195,7 +203,81 @@
     mmWeakOnly: false,
     isAdmin: false,
     adminKey: "",
+    hasEnteredHub: false,
   };
+
+  function getAuthToken() {
+    try {
+      return localStorage.getItem(TOKEN_KEY) || "";
+    } catch {
+      return "";
+    }
+  }
+
+  function setAuthToken(token) {
+    try {
+      if (token) {
+        localStorage.setItem(TOKEN_KEY, token);
+      }
+    } catch {
+      // Ignore storage error
+    }
+  }
+
+  function clearAuthToken() {
+    try {
+      localStorage.removeItem(TOKEN_KEY);
+    } catch {
+      // Ignore storage error
+    }
+  }
+
+  function getAuthHeaders(extra = {}) {
+    const token = getAuthToken();
+    const headers = { ...extra };
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+    return headers;
+  }
+
+  async function authFetch(url, options = {}) {
+    const headers = getAuthHeaders(options.headers || {});
+    const res = await fetch(url, { ...options, headers });
+    if (res.status === 401) {
+      clearAuthToken();
+      if (state.hasEnteredHub) {
+        exitToAuthGate(false, "Your session expired. Please sign in again.");
+      }
+    }
+    return res;
+  }
+
+  function enterLearningHubUi() {
+    state.hasEnteredHub = true;
+    if (els.appShell) {
+      els.appShell.hidden = false;
+    }
+    if (els.onboardingModal) {
+      els.onboardingModal.classList.remove("is-fullscreen-gate");
+      els.onboardingModal.hidden = true;
+    }
+  }
+
+  function exitToAuthGate(showCourseStepOnly = false, statusMsg = "") {
+    state.hasEnteredHub = false;
+    if (els.appShell) {
+      els.appShell.hidden = true;
+    }
+    openOnboardingModal(showCourseStepOnly);
+    if (els.onboardingModal) {
+      els.onboardingModal.classList.add("is-fullscreen-gate");
+    }
+    if (statusMsg && els.loginStatus) {
+      els.loginStatus.textContent = statusMsg;
+      els.loginStatus.className = "kb-status err";
+    }
+  }
 
   function loadJson(key, fallback) {
     try {
@@ -1027,7 +1109,7 @@
 
     try {
       const uid = encodeURIComponent(state.settings.userId || "");
-      const res = await fetch(`${getApiBase()}/roadmap/${encodeURIComponent(state.roadmap.roadmap_id)}/node/${encodeURIComponent(nodeId)}?user_id=${uid}`);
+      const res = await authFetch(`${getApiBase()}/roadmap/${encodeURIComponent(state.roadmap.roadmap_id)}/node/${encodeURIComponent(nodeId)}?user_id=${uid}`);
       if (res.ok) {
         const detail = await res.json();
         if (state.activeNodeId === nodeId) {
@@ -1055,7 +1137,7 @@
       if (subtopicId) {
         payload.subtopic_id = subtopicId;
       }
-      const res = await fetch(`${getApiBase()}/roadmap/${encodeURIComponent(state.roadmap.roadmap_id)}/progress`, {
+      const res = await authFetch(`${getApiBase()}/roadmap/${encodeURIComponent(state.roadmap.roadmap_id)}/progress`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -1076,7 +1158,7 @@
   async function loadRoadmapById(roadmapId) {
     if (!roadmapId) return;
     const uid = encodeURIComponent(state.settings.userId || "");
-    const res = await fetch(`${getApiBase()}/roadmap/${encodeURIComponent(roadmapId)}?user_id=${uid}`);
+    const res = await authFetch(`${getApiBase()}/roadmap/${encodeURIComponent(roadmapId)}?user_id=${uid}`);
     if (!res.ok) return;
     state.roadmap = await res.json();
     state.activeSubtopicId = null;
@@ -1187,7 +1269,7 @@
     let finalized = false;
 
     try {
-      const res = await fetch(`${getApiBase()}/chat/stream`, {
+      const res = await authFetch(`${getApiBase()}/chat/stream`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -1392,44 +1474,45 @@
   }
 
   function getAdminHeaders(extra = {}) {
-    return {
+    return getAuthHeaders({
       ...extra,
       "X-User-Id": state.settings.userId || "",
       "X-Admin-Key": state.adminKey || "",
-    };
+    });
   }
 
   function configureLoginStepForRoute() {
     if (isAdminRoute) {
       els.loginBadge.textContent = "Admin Access";
       els.onboardingTitle.textContent = "Admin Console · Knowledge Base";
-      els.loginSubtitle.textContent = "Sign in with an Admin ID to upload materials, index ChromaDB, and generate course roadmaps.";
+      els.loginSubtitle.textContent = "Sign in with an Admin ID to manage documents and course roadmaps.";
       els.loginIdLabel.textContent = "Admin User ID";
       els.loginUserId.placeholder = "admin";
       els.adminKeyRow.hidden = false;
       els.loginUserId.value = state.isAdmin && state.settings.userId ? state.settings.userId : "admin";
       els.loginUserName.value = state.isAdmin && state.settings.userName ? state.settings.userName : "";
-      els.closeLoginBtn.hidden = !state.isAdmin;
+      els.closeLoginBtn.hidden = !state.hasEnteredHub || !state.isAdmin;
     } else {
-      els.loginBadge.textContent = "Step 1 · Student Login";
+      els.loginBadge.textContent = "Student Login";
       els.onboardingTitle.textContent = "Welcome to AI LMS Learning Hub";
-      els.loginSubtitle.textContent = "Sign in with your Student ID to load your saved roadmap, assessment insights, and chat history.";
+      els.loginSubtitle.textContent = "Sign in with your Student ID to complete setup and launch your Learning Hub.";
       els.loginIdLabel.textContent = "Student / User ID";
       els.loginUserId.placeholder = "student_001";
       els.adminKeyRow.hidden = true;
       els.loginUserId.value = state.settings.userId || "student_001";
       els.loginUserName.value = state.settings.userName || "";
-      els.closeLoginBtn.hidden = !state.settings.userId;
+      els.closeLoginBtn.hidden = !state.hasEnteredHub;
     }
   }
 
   function openOnboardingModal(showCourseStepOnly = false) {
     els.onboardingModal.hidden = false;
+    els.onboardingModal.classList.toggle("is-fullscreen-gate", !state.hasEnteredHub);
     els.loginStep.hidden = showCourseStepOnly;
     els.courseQuestionStep.hidden = !showCourseStepOnly;
     els.assessmentStep.hidden = true;
     syncModalStepper(showCourseStepOnly ? "course" : "login");
-    els.closeOnboardingBtn.hidden = !state.roadmap;
+    els.closeOnboardingBtn.hidden = !state.hasEnteredHub || !state.roadmap;
     els.loginStatus.textContent = "";
     els.loginStatus.className = "kb-status";
     els.onboardingStatus.textContent = "";
@@ -1532,10 +1615,73 @@
     }
   }
 
+  async function applyBackendSessionState(data, fallbackName = "", adminKey = "") {
+    const cleanUid = String(data.user_id || state.settings.userId || "").trim();
+    if (isAdminRoute && !data.is_admin) {
+      clearAuthToken();
+      exitToAuthGate(false, "Admin sign-in is required on /admin.");
+      return;
+    }
+
+    state.settings.userId = cleanUid;
+    if (data.name) {
+      state.settings.userName = data.name;
+    } else if (fallbackName) {
+      state.settings.userName = fallbackName.trim();
+    } else {
+      state.settings.userName = "";
+    }
+    state.isAdmin = Boolean(data.is_admin);
+    state.adminKey = state.isAdmin ? (adminKey || state.adminKey || "").trim() : "";
+    els.userIdInput.value = cleanUid;
+    saveSettings();
+    syncAdminUi();
+    loadUserSessions(cleanUid);
+
+    state.suggestions = data.suggestions || [];
+    if (isAdminRoute && state.isAdmin) {
+      if (data.profile && data.profile.active_roadmap_id) {
+        await loadRoadmapById(data.profile.active_roadmap_id);
+      }
+      enterLearningHubUi();
+      if (!data.profile || !data.profile.active_roadmap_id) {
+        els.kbDrawer.hidden = false;
+      }
+      return;
+    }
+
+    if (data.require_onboarding || !data.profile || !data.profile.active_roadmap_id) {
+      exitToAuthGate(true);
+    } else {
+      await loadRoadmapById(data.profile.active_roadmap_id);
+      enterLearningHubUi();
+    }
+  }
+
+  async function bootstrapAuth() {
+    const token = getAuthToken();
+    if (!token) {
+      exitToAuthGate(false);
+      return;
+    }
+    try {
+      const res = await authFetch(`${getApiBase()}/auth/me`);
+      if (!res.ok) {
+        clearAuthToken();
+        exitToAuthGate(false);
+        return;
+      }
+      const data = await res.json();
+      await applyBackendSessionState(data);
+    } catch {
+      exitToAuthGate(false, "Unable to verify session with backend.");
+    }
+  }
+
   async function performLogin(userId, name = "", role = "student", adminKey = "") {
     const cleanUid = (userId || "").trim();
     if (!cleanUid) {
-      openOnboardingModal(false);
+      exitToAuthGate(false);
       return;
     }
 
@@ -1557,42 +1703,14 @@
       if (!res.ok) {
         throw new Error(data.detail || `HTTP ${res.status}`);
       }
-
-      state.settings.userId = cleanUid;
-      if (data.name) {
-        state.settings.userName = data.name;
-      } else if (name) {
-        state.settings.userName = name.trim();
-      } else {
-        state.settings.userName = "";
+      if (!data.access_token) {
+        throw new Error("Server did not return a JWT access token.");
       }
-      state.isAdmin = Boolean(data.is_admin);
-      state.adminKey = state.isAdmin ? (adminKey || "").trim() : "";
-      els.userIdInput.value = cleanUid;
-      saveSettings();
-      syncAdminUi();
-      loadUserSessions(cleanUid);
-
-      state.suggestions = data.suggestions || [];
-      if (data.require_onboarding || !data.profile || !data.profile.active_roadmap_id) {
-        openOnboardingModal(true);
-      } else {
-        els.onboardingModal.hidden = true;
-        await loadRoadmapById(data.profile.active_roadmap_id);
-      }
+      setAuthToken(data.access_token);
+      await applyBackendSessionState(data, name, adminKey);
     } catch (err) {
-      if (role === "admin") {
-        els.loginStatus.textContent = `Admin sign-in failed: ${err.message}`;
-        els.loginStatus.className = "kb-status err";
-        return;
-      }
-      state.settings.userId = cleanUid;
-      state.isAdmin = false;
-      state.adminKey = "";
-      saveSettings();
-      syncAdminUi();
-      loadUserSessions(cleanUid);
-      openOnboardingModal(true);
+      els.loginStatus.textContent = `${role === "admin" ? "Admin sign-in" : "Sign-in"} failed: ${err.message}`;
+      els.loginStatus.className = "kb-status err";
     }
   }
 
@@ -1613,6 +1731,10 @@
     if (els.mmThemeIcon && els.mmThemeLabel) {
       els.mmThemeIcon.textContent = nextIcon;
       els.mmThemeLabel.textContent = nextLabel;
+    }
+    if (els.gateThemeIcon && els.gateThemeLabel) {
+      els.gateThemeIcon.textContent = nextIcon;
+      els.gateThemeLabel.textContent = nextLabel;
     }
     if (els.mindMapModal && !els.mindMapModal.hidden) {
       requestAnimationFrame(() => drawMindMapEdges());
@@ -1948,16 +2070,64 @@
     const current = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
     applyTheme(current === "dark" ? "light" : "dark");
   });
+  if (els.gateThemeToggleBtn) {
+    els.gateThemeToggleBtn.addEventListener("click", () => {
+      const current = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+      applyTheme(current === "dark" ? "light" : "dark");
+    });
+  }
+
+  function closeTutorMenu() {
+    if (els.tutorMenuPopover) {
+      els.tutorMenuPopover.hidden = true;
+    }
+    if (els.tutorMenuBtn) {
+      els.tutorMenuBtn.setAttribute("aria-expanded", "false");
+    }
+  }
 
   els.newChatBtn.addEventListener("click", createSession);
+  if (els.tutorMenuBtn && els.tutorMenuPopover) {
+    els.tutorMenuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = els.tutorMenuPopover.hidden;
+      els.tutorMenuPopover.hidden = !willOpen;
+      els.tutorMenuBtn.setAttribute("aria-expanded", String(willOpen));
+    });
+    document.addEventListener("click", (e) => {
+      if (!els.tutorMenuPopover.hidden && !els.tutorMenuPopover.contains(e.target) && e.target !== els.tutorMenuBtn) {
+        closeTutorMenu();
+      }
+    });
+  }
   if (els.clearChatBtn) {
-    els.clearChatBtn.addEventListener("click", clearActiveChat);
+    els.clearChatBtn.addEventListener("click", () => {
+      closeTutorMenu();
+      clearActiveChat();
+    });
   }
   if (els.clearAllChatsBtn) {
-    els.clearAllChatsBtn.addEventListener("click", clearAllChatTabs);
+    els.clearAllChatsBtn.addEventListener("click", () => {
+      closeTutorMenu();
+      clearAllChatTabs();
+    });
   }
   if (els.deleteChatTabBtn) {
-    els.deleteChatTabBtn.addEventListener("click", deleteActiveChatTab);
+    els.deleteChatTabBtn.addEventListener("click", () => {
+      closeTutorMenu();
+      deleteActiveChatTab();
+    });
+  }
+
+  if (els.signOutBtn) {
+    els.signOutBtn.addEventListener("click", () => {
+      clearAuthToken();
+      state.roadmap = null;
+      state.isAdmin = false;
+      state.adminKey = "";
+      syncAdminUi();
+      exitToAuthGate(false);
+    });
   }
 
   els.hubSessionSelect.addEventListener("change", () => {
@@ -2222,7 +2392,7 @@
     els.onboardingStatus.className = "kb-status";
 
     try {
-      const res = await fetch(`${getApiBase()}/assessment/generate`, {
+      const res = await authFetch(`${getApiBase()}/assessment/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -2278,7 +2448,7 @@
     els.assessmentStatus.className = "kb-status";
 
     try {
-      const res = await fetch(`${getApiBase()}/assessment/submit`, {
+      const res = await authFetch(`${getApiBase()}/assessment/submit`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -2303,8 +2473,8 @@
         nodes[0] ||
         null;
       state.activeNodeId = preferred ? preferred.id : null;
-      els.onboardingModal.hidden = true;
       els.assessmentStep.hidden = true;
+      enterLearningHubUi();
       renderRoadmap();
       if (state.activeNodeId) {
         await selectRoadmapNode(state.activeNodeId);
@@ -2341,7 +2511,7 @@
     setKbStatus("Uploading file to S3...");
 
     try {
-      const res = await fetch(`${getApiBase()}/upload-file`, {
+      const res = await authFetch(`${getApiBase()}/upload-file`, {
         method: "POST",
         headers: getAdminHeaders(),
         body: formData,
@@ -2364,7 +2534,7 @@
     try {
       const courseName = els.uploadCourseName.value.trim();
       const qs = courseName ? `?course_name=${encodeURIComponent(courseName)}` : "";
-      const res = await fetch(`${getApiBase()}/extract-file${qs}`, {
+      const res = await authFetch(`${getApiBase()}/extract-file${qs}`, {
         method: "POST",
         headers: getAdminHeaders(),
       });
@@ -2390,7 +2560,7 @@
     els.generateRoadmapBtn.disabled = true;
     setKbStatus("Generating roadmap from Knowledge Base TOC...");
     try {
-      const res = await fetch(`${getApiBase()}/roadmap/generate`, {
+      const res = await authFetch(`${getApiBase()}/roadmap/generate`, {
         method: "POST",
         headers: getAdminHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ course_title: courseName, use_chroma_toc: true, fetch_youtube: true }),
@@ -2414,7 +2584,7 @@
     els.generateAllRoadmapsBtn.disabled = true;
     setKbStatus("Generating roadmaps for all indexed courses...");
     try {
-      const res = await fetch(`${getApiBase()}/roadmap/generate-all`, {
+      const res = await authFetch(`${getApiBase()}/roadmap/generate-all`, {
         method: "POST",
         headers: getAdminHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ only_missing: true, fetch_youtube: true, status: "published" }),
@@ -2449,7 +2619,7 @@
     els.deleteCollectionBtn.disabled = true;
     setKbStatus("Deleting collection...");
     try {
-      const res = await fetch(`${getApiBase()}/delete-collection`, {
+      const res = await authFetch(`${getApiBase()}/delete-collection`, {
         method: "DELETE",
         headers: getAdminHeaders(),
       });
@@ -2504,9 +2674,5 @@
   setNotesTab("summary");
   setMobilePane("lesson");
   checkHealth();
-  if (!isAdminRoute && state.settings.userId) {
-    performLogin(state.settings.userId, state.settings.userName, "student", "");
-  } else {
-    openOnboardingModal(false);
-  }
+  bootstrapAuth();
 })();

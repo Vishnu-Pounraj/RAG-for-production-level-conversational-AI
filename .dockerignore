@@ -1,0 +1,15 @@
+.venv
+venv
+__pycache__
+*.pyc
+*.pyo
+.env
+.env.*
+!.env.example
+.git
+.github
+.pytest_cache
+chroma_db
+*.log
+selen.py
+app/scripts/web_scrape.py

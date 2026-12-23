@@ -18,23 +18,24 @@
     },
     "admin": {
       "user_id": "admin",
-      "active_course_slug": "python_roadmap_a_12_month_learning_path_datacamp",
-      "active_roadmap_id": "course_python_roadmap_a_12_month_learning_path_datacamp_v1",
+      "active_course_slug": "python_programming_roadmap",
+      "active_roadmap_id": "course_python_programming_roadmap_v1",
       "created_at": "2026-12-18T12:55:49.592731+00:00",
       "enrolled_roadmaps": [
         "course_r_programming_v1",
         "course_fastapi_v1",
-        "course_python_roadmap_a_12_month_learning_path_datacamp_v1"
+        "course_python_roadmap_a_12_month_learning_path_datacamp_v1",
+        "course_python_programming_roadmap_v1"
       ],
       "learning_goal": "",
       "name": "student_001",
-      "selected_course": "Python Roadmap: A 12-Month Learning Path | DataCamp",
-      "skill_level": "beginner",
-      "updated_at": "2026-12-21T12:22:39.510027+00:00",
-      "role": "student",
-      "evaluated_level": "beginner",
-      "latest_assessment_percent": 60,
-      "latest_assessment_score": 3,
+      "selected_course": "Python Programming Roadmap",
+      "skill_level": "zero",
+      "updated_at": "2026-12-23T12:31:00.808382+00:00",
+      "role": "admin",
+      "evaluated_level": "zero",
+      "latest_assessment_percent": 0,
+      "latest_assessment_score": 0,
       "latest_assessment_total": 5
     },
     "Vishnu": {
@@ -1836,15 +1837,15 @@
           "updated_at": "2026-12-21T11:07:05.882362+00:00"
         },
         "node_2": {
-          "status": "in_progress",
+          "status": "pending",
           "subtopic_states": {
             "node_2__sub_1": "pending",
             "node_2__sub_2": "pending",
             "node_2__sub_3": "pending",
             "node_2__sub_4": "pending",
-            "node_2__sub_5": "completed"
+            "node_2__sub_5": "pending"
           },
-          "updated_at": "2026-12-21T11:13:54.606765+00:00"
+          "updated_at": "2026-12-21T13:20:03.643066+00:00"
         }
       }
     }
@@ -1875,7 +1876,7 @@
   },
   "assessments": {
     "admin::fastapi_backend_development": {
-      "assessment_id": "assess_06e798b8fed1",
+      "assessment_id": "assess_14a49b1add45",
       "user_id": "admin",
       "studentName": "student_001",
       "courseName": "FastAPI Backend Development",
@@ -1883,158 +1884,156 @@
       "course_name": "FastAPI Backend Development",
       "course_slug": "fastapi_backend_development",
       "title": "FastAPI Backend Development Diagnostic Assessment",
-      "declared_level": "intermediate",
+      "declared_level": "zero",
       "evaluated_level": "beginner",
+      "learning_goal": "",
+      "score": 5,
+      "total_questions": 5,
+      "score_percent": 100,
+      "weakTopics": [],
+      "strongTopics": [
+        "FastAPI Setup",
+        "Path Operations",
+        "Pydantic Models",
+        "Streaming Response",
+        "LLM Integration"
+      ],
+      "weak_topics": [],
+      "strong_topics": [
+        "FastAPI Setup",
+        "Path Operations",
+        "Pydantic Models",
+        "Streaming Response",
+        "LLM Integration"
+      ],
+      "question_results": [
+        {
+          "id": "q1",
+          "topic": "FastAPI Setup",
+          "question": "Which command installs FastAPI?",
+          "selected_index": 0,
+          "correct_index": 0,
+          "is_correct": true,
+          "explanation": "pip install fastapi installs the FastAPI package."
+        },
+        {
+          "id": "q2",
+          "topic": "Path Operations",
+          "question": "Which decorator defines a GET endpoint?",
+          "selected_index": 1,
+          "correct_index": 1,
+          "is_correct": true,
+          "explanation": "@app.get registers a GET endpoint in FastAPI."
+        },
+        {
+          "id": "q3",
+          "topic": "Pydantic Models",
+          "question": "Which class is used to define a request schema?",
+          "selected_index": 2,
+          "correct_index": 2,
+          "is_correct": true,
+          "explanation": "BaseModel is the Pydantic class used to define request schemas."
+        },
+        {
+          "id": "q4",
+          "topic": "Streaming Response",
+          "question": "Which class is used to stream data to the client?",
+          "selected_index": 3,
+          "correct_index": 3,
+          "is_correct": true,
+          "explanation": "StreamingResponse streams data to the client in FastAPI."
+        },
+        {
+          "id": "q5",
+          "topic": "LLM Integration",
+          "question": "Which library is commonly used for vector databases?",
+          "selected_index": 0,
+          "correct_index": 0,
+          "is_correct": true,
+          "explanation": "FAISS is a popular library for vector database operations."
+        }
+      ],
+      "submittedAt": "2026-12-21T13:25:43.438944+00:00"
+    },
+    "admin::__latest__": {
+      "assessment_id": "assess_68a9ae59fdc4",
+      "user_id": "admin",
+      "studentName": "student_001",
+      "courseName": "Python Programming Roadmap",
+      "courseSlug": "python_programming_roadmap",
+      "course_name": "Python Programming Roadmap",
+      "course_slug": "python_programming_roadmap",
+      "title": "Python Programming Roadmap Diagnostic Assessment",
+      "declared_level": "zero",
+      "evaluated_level": "zero",
       "learning_goal": "",
       "score": 0,
       "total_questions": 5,
       "score_percent": 0,
       "weakTopics": [
-        "FastAPI Setup",
-        "Path Parameters",
-        "Pydantic Validation",
-        "StreamingResponse",
-        "LLM Integration"
+        "Python Syntax",
+        "Data Types",
+        "Control Flow",
+        "Functions",
+        "Modules"
       ],
       "strongTopics": [],
       "weak_topics": [
-        "FastAPI Setup",
-        "Path Parameters",
-        "Pydantic Validation",
-        "StreamingResponse",
-        "LLM Integration"
+        "Python Syntax",
+        "Data Types",
+        "Control Flow",
+        "Functions",
+        "Modules"
       ],
       "strong_topics": [],
       "question_results": [
         {
           "id": "q1",
-          "topic": "FastAPI Setup",
-          "question": "Which command installs FastAPI and Uvicorn for a new project?",
-          "selected_index": 0,
-          "correct_index": 1,
-          "is_correct": false,
-          "explanation": "Because installing both FastAPI and Uvicorn together ensures the app can run with the ASGI server."
-        },
-        {
-          "id": "q2",
-          "topic": "Path Parameters",
-          "question": "Which syntax correctly captures a path parameter named 'item_id' in a FastAPI route?",
+          "topic": "Python Syntax",
+          "question": "Which of the following is a valid way to start a Python program?",
           "selected_index": 1,
           "correct_index": 0,
           "is_correct": false,
-          "explanation": "The curly braces syntax tells FastAPI to capture that segment as a path parameter."
+          "explanation": "print('Hello') is a valid statement that outputs text, making it a correct starting point."
         },
         {
-          "id": "q3",
-          "topic": "Pydantic Validation",
-          "question": "Which Pydantic Field constraint ensures a string has a maximum length of 50?",
-          "selected_index": 1,
-          "correct_index": 3,
-          "is_correct": false,
-          "explanation": "Field(max_length=50) is the correct Pydantic constraint for limiting string length."
-        },
-        {
-          "id": "q4",
-          "topic": "StreamingResponse",
-          "question": "Which FastAPI class is used to stream server-sent events?",
-          "selected_index": 1,
-          "correct_index": 2,
-          "is_correct": false,
-          "explanation": "StreamingResponse is designed to send data incrementally to the client."
-        },
-        {
-          "id": "q5",
-          "topic": "LLM Integration",
-          "question": "In an async generator for LLM streaming, what keyword must precede the function definition?",
+          "id": "q2",
+          "topic": "Data Types",
+          "question": "Which of these is an immutable data type in Python?",
           "selected_index": 2,
           "correct_index": 1,
           "is_correct": false,
-          "explanation": "The async keyword marks the function as asynchronous, enabling await inside."
-        }
-      ],
-      "submittedAt": "2026-12-19T11:37:49.897159+00:00"
-    },
-    "admin::__latest__": {
-      "assessment_id": "assess_9082c15ead75",
-      "user_id": "admin",
-      "studentName": "student_001",
-      "courseName": "Python Roadmap: A 12-Month Learning Path | DataCamp",
-      "courseSlug": "python_roadmap_a_12_month_learning_path_datacamp",
-      "course_name": "Python Roadmap: A 12-Month Learning Path | DataCamp",
-      "course_slug": "python_roadmap_a_12_month_learning_path_datacamp",
-      "title": "Python Roadmap: A 12-Month Learning Path | DataCamp Diagnostic Assessment",
-      "declared_level": "beginner",
-      "evaluated_level": "beginner",
-      "learning_goal": "",
-      "score": 3,
-      "total_questions": 5,
-      "score_percent": 60,
-      "weakTopics": [
-        "Functions",
-        "Data Structures"
-      ],
-      "strongTopics": [
-        "Foundational Python",
-        "Control Structures",
-        "Modules"
-      ],
-      "weak_topics": [
-        "Functions",
-        "Data Structures"
-      ],
-      "strong_topics": [
-        "Foundational Python",
-        "Control Structures",
-        "Modules"
-      ],
-      "question_results": [
-        {
-          "id": "q1",
-          "topic": "Foundational Python",
-          "question": "Which of the following is a valid Python variable name?",
-          "selected_index": 1,
-          "correct_index": 1,
-          "is_correct": true,
-          "explanation": "Python variable names must start with a letter or underscore and contain only letters, digits, or underscores."
-        },
-        {
-          "id": "q2",
-          "topic": "Control Structures",
-          "question": "What will be printed by the following code snippet? `for i in range(3): print(i)`",
-          "selected_index": 0,
-          "correct_index": 0,
-          "is_correct": true,
-          "explanation": "range(3) generates numbers 0,1,2, which are printed."
+          "explanation": "tuple is immutable, meaning its contents cannot be changed after creation."
         },
         {
           "id": "q3",
-          "topic": "Functions",
-          "question": "Which keyword is used to define a function in Python?",
+          "topic": "Control Flow",
+          "question": "Which keyword is used to skip the rest of the loop body and continue with the next iteration?",
           "selected_index": 1,
           "correct_index": 2,
           "is_correct": false,
-          "explanation": "The `def` keyword introduces a function definition."
+          "explanation": "continue tells the loop to skip the remaining statements and start the next iteration."
         },
         {
           "id": "q4",
-          "topic": "Data Structures",
-          "question": "Which of the following is an immutable sequence type in Python?",
-          "selected_index": 1,
+          "topic": "Functions",
+          "question": "What is the correct syntax to define a function that takes no arguments?",
+          "selected_index": 2,
           "correct_index": 3,
           "is_correct": false,
-          "explanation": "Tuples are immutable, unlike lists, dicts, and sets."
+          "explanation": "def my_func(): defines a function with no parameters, which is the correct syntax."
         },
         {
           "id": "q5",
           "topic": "Modules",
-          "question": "How do you import the `math` module in Python?",
-          "selected_index": 0,
+          "question": "Which statement correctly imports the math module?",
+          "selected_index": 1,
           "correct_index": 0,
-          "is_correct": true,
-          "explanation": "The `import` statement loads the module into the namespace."
+          "is_correct": false,
+          "explanation": "import math is the correct syntax to load the math module."
         }
       ],
-      "submittedAt": "2026-12-19T11:45:09.724006+00:00"
+      "submittedAt": "2026-12-21T13:31:40.951381+00:00"
     },
     "admin::python_roadmap_a_12_month_learning_path_datacamp": {
       "assessment_id": "assess_9082c15ead75",
@@ -2281,6 +2280,86 @@
         }
       ],
       "submittedAt": "2026-12-21T12:23:24.838281+00:00"
+    },
+    "admin::python_programming_roadmap": {
+      "assessment_id": "assess_68a9ae59fdc4",
+      "user_id": "admin",
+      "studentName": "student_001",
+      "courseName": "Python Programming Roadmap",
+      "courseSlug": "python_programming_roadmap",
+      "course_name": "Python Programming Roadmap",
+      "course_slug": "python_programming_roadmap",
+      "title": "Python Programming Roadmap Diagnostic Assessment",
+      "declared_level": "zero",
+      "evaluated_level": "zero",
+      "learning_goal": "",
+      "score": 0,
+      "total_questions": 5,
+      "score_percent": 0,
+      "weakTopics": [
+        "Python Syntax",
+        "Data Types",
+        "Control Flow",
+        "Functions",
+        "Modules"
+      ],
+      "strongTopics": [],
+      "weak_topics": [
+        "Python Syntax",
+        "Data Types",
+        "Control Flow",
+        "Functions",
+        "Modules"
+      ],
+      "strong_topics": [],
+      "question_results": [
+        {
+          "id": "q1",
+          "topic": "Python Syntax",
+          "question": "Which of the following is a valid way to start a Python program?",
+          "selected_index": 1,
+          "correct_index": 0,
+          "is_correct": false,
+          "explanation": "print('Hello') is a valid statement that outputs text, making it a correct starting point."
+        },
+        {
+          "id": "q2",
+          "topic": "Data Types",
+          "question": "Which of these is an immutable data type in Python?",
+          "selected_index": 2,
+          "correct_index": 1,
+          "is_correct": false,
+          "explanation": "tuple is immutable, meaning its contents cannot be changed after creation."
+        },
+        {
+          "id": "q3",
+          "topic": "Control Flow",
+          "question": "Which keyword is used to skip the rest of the loop body and continue with the next iteration?",
+          "selected_index": 1,
+          "correct_index": 2,
+          "is_correct": false,
+          "explanation": "continue tells the loop to skip the remaining statements and start the next iteration."
+        },
+        {
+          "id": "q4",
+          "topic": "Functions",
+          "question": "What is the correct syntax to define a function that takes no arguments?",
+          "selected_index": 2,
+          "correct_index": 3,
+          "is_correct": false,
+          "explanation": "def my_func(): defines a function with no parameters, which is the correct syntax."
+        },
+        {
+          "id": "q5",
+          "topic": "Modules",
+          "question": "Which statement correctly imports the math module?",
+          "selected_index": 1,
+          "correct_index": 0,
+          "is_correct": false,
+          "explanation": "import math is the correct syntax to load the math module."
+        }
+      ],
+      "submittedAt": "2026-12-21T13:31:40.951381+00:00"
     }
   },
   "assessment_sessions": {
@@ -3336,6 +3415,168 @@
         }
       ],
       "created_at": "2026-12-21T12:23:08.411346+00:00"
+    },
+    "assess_14a49b1add45": {
+      "assessment_id": "assess_14a49b1add45",
+      "user_id": "admin",
+      "course_title": "FastAPI Backend Development",
+      "course_slug": "fastapi_backend_development",
+      "skill_level": "zero",
+      "learning_goal": "",
+      "questions": [
+        {
+          "id": "q1",
+          "topic": "FastAPI Setup",
+          "difficulty": "zero",
+          "question": "Which command installs FastAPI?",
+          "options": [
+            "pip install fastapi",
+            "pip install uvicorn",
+            "pip install flask",
+            "pip install django"
+          ],
+          "correct_index": 0,
+          "explanation": "pip install fastapi installs the FastAPI package."
+        },
+        {
+          "id": "q2",
+          "topic": "Path Operations",
+          "difficulty": "zero",
+          "question": "Which decorator defines a GET endpoint?",
+          "options": [
+            "@app.post",
+            "@app.get",
+            "@app.put",
+            "@app.delete"
+          ],
+          "correct_index": 1,
+          "explanation": "@app.get registers a GET endpoint in FastAPI."
+        },
+        {
+          "id": "q3",
+          "topic": "Pydantic Models",
+          "difficulty": "zero",
+          "question": "Which class is used to define a request schema?",
+          "options": [
+            "BaseClass",
+            "Schema",
+            "BaseModel",
+            "Model"
+          ],
+          "correct_index": 2,
+          "explanation": "BaseModel is the Pydantic class used to define request schemas."
+        },
+        {
+          "id": "q4",
+          "topic": "Streaming Response",
+          "difficulty": "zero",
+          "question": "Which class is used to stream data to the client?",
+          "options": [
+            "Response",
+            "JSONResponse",
+            "HTMLResponse",
+            "StreamingResponse"
+          ],
+          "correct_index": 3,
+          "explanation": "StreamingResponse streams data to the client in FastAPI."
+        },
+        {
+          "id": "q5",
+          "topic": "LLM Integration",
+          "difficulty": "zero",
+          "question": "Which library is commonly used for vector databases?",
+          "options": [
+            "FAISS",
+            "NumPy",
+            "Pandas",
+            "Matplotlib"
+          ],
+          "correct_index": 0,
+          "explanation": "FAISS is a popular library for vector database operations."
+        }
+      ],
+      "created_at": "2026-12-21T13:25:07.036692+00:00"
+    },
+    "assess_68a9ae59fdc4": {
+      "assessment_id": "assess_68a9ae59fdc4",
+      "user_id": "admin",
+      "course_title": "Python Programming Roadmap",
+      "course_slug": "python_programming_roadmap",
+      "skill_level": "zero",
+      "learning_goal": "",
+      "questions": [
+        {
+          "id": "q1",
+          "topic": "Python Syntax",
+          "difficulty": "zero",
+          "question": "Which of the following is a valid way to start a Python program?",
+          "options": [
+            "print('Hello')",
+            "def main():",
+            "class MyClass:",
+            "import sys"
+          ],
+          "correct_index": 0,
+          "explanation": "print('Hello') is a valid statement that outputs text, making it a correct starting point."
+        },
+        {
+          "id": "q2",
+          "topic": "Data Types",
+          "difficulty": "zero",
+          "question": "Which of these is an immutable data type in Python?",
+          "options": [
+            "list",
+            "tuple",
+            "dict",
+            "set"
+          ],
+          "correct_index": 1,
+          "explanation": "tuple is immutable, meaning its contents cannot be changed after creation."
+        },
+        {
+          "id": "q3",
+          "topic": "Control Flow",
+          "difficulty": "zero",
+          "question": "Which keyword is used to skip the rest of the loop body and continue with the next iteration?",
+          "options": [
+            "break",
+            "pass",
+            "continue",
+            "return"
+          ],
+          "correct_index": 2,
+          "explanation": "continue tells the loop to skip the remaining statements and start the next iteration."
+        },
+        {
+          "id": "q4",
+          "topic": "Functions",
+          "difficulty": "zero",
+          "question": "What is the correct syntax to define a function that takes no arguments?",
+          "options": [
+            "def my_func:",
+            "function my_func():",
+            "my_func = function()",
+            "def my_func():"
+          ],
+          "correct_index": 3,
+          "explanation": "def my_func(): defines a function with no parameters, which is the correct syntax."
+        },
+        {
+          "id": "q5",
+          "topic": "Modules",
+          "difficulty": "zero",
+          "question": "Which statement correctly imports the math module?",
+          "options": [
+            "import math",
+            "include math",
+            "using math",
+            "require math"
+          ],
+          "correct_index": 0,
+          "explanation": "import math is the correct syntax to load the math module."
+        }
+      ],
+      "created_at": "2026-12-21T13:31:27.398739+00:00"
     }
   }
 }
