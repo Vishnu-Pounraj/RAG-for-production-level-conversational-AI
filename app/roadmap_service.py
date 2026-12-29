@@ -21,7 +21,8 @@ except ImportError:
     nx = None
 
 from . import constant as CONSTANT
-from . import get_chroma_client, mongodb_conn
+from . import get_vector_client, mongodb_conn
+from .auth import hash_passcode, verify_passcode
 from .views import get_groq_client, get_latest_student_assessment, get_retriever
 
 logger = logging.getLogger(__name__)
@@ -385,8 +386,8 @@ _store = _LearningStore()
 
 def _get_chroma_collection_lightweight():
     """Open shared ChromaDB collection without initializing heavy embedding/reranker models."""
-    client = get_chroma_client(persist_directory=CONSTANT.CHROMA_DIRS)
-    return client.get_or_create_collection(name=CONSTANT.CHROMA_COLLECTIONS)
+    client = get_vector_client(persist_directory=CONSTANT.CHROMA_DIRS)
+    return client.get_or_create_collection(name=CONSTANT.VECTOR_COLLECTION)
 
 
 def _extract_chroma_toc(course_slug: str | None = None) -> list[dict[str, str]]:
@@ -1140,6 +1141,14 @@ def is_admin_user(user_id: str | None = None, admin_key: str | None = None) -> b
     return bool(clean_uid) and clean_uid in admin_ids
 
 
+def _sanitize_profile_for_client(profile: dict[str, Any] | None) -> dict[str, Any] | None:
+    if not profile:
+        return None
+    sanitized = dict(profile)
+    sanitized.pop("passcode_hash", None)
+    return sanitized
+
+
 def get_authenticated_session(
     user_id: str,
     role: str = "student",
@@ -1157,7 +1166,7 @@ def get_authenticated_session(
         "role": resolved_role,
         "is_admin": is_admin,
         "require_onboarding": require_onboarding,
-        "profile": profile,
+        "profile": _sanitize_profile_for_client(profile),
         "suggestions": get_course_suggestions(),
     }
 
@@ -1167,11 +1176,15 @@ def login_user(
     name: str | None = None,
     role: str = "student",
     admin_key: str | None = None,
+    password: str | None = None,
 ) -> dict[str, Any]:
-    """Check user profile, resolve role/admin status, and indicate whether onboarding is required."""
+    """Verify student passcode/PIN or admin credentials and return onboarding state."""
     clean_uid = user_id.strip()
+    supplied_secret = (password if password is not None else admin_key) or ""
+    supplied_secret = supplied_secret.strip()
+
     if role == "admin":
-        admin_ok = is_admin_user(user_id=clean_uid, admin_key=admin_key)
+        admin_ok = is_admin_user(user_id=clean_uid, admin_key=supplied_secret or None)
         if not admin_ok:
             raise PermissionError("Invalid admin user ID or passcode.")
     else:
@@ -1179,6 +1192,34 @@ def login_user(
 
     resolved_role = "admin" if admin_ok else "student"
     profile = _store.get_user_profile(clean_uid)
+
+    if resolved_role == "student":
+        stored_hash = str((profile or {}).get("passcode_hash") or "").strip()
+        if stored_hash:
+            if not supplied_secret or not verify_passcode(supplied_secret, stored_hash):
+                raise PermissionError("Invalid Student ID or Password / PIN.")
+        elif supplied_secret:
+            # Bind passcode on first student sign-in or legacy profile upgrade
+            if len(supplied_secret) < 4:
+                raise PermissionError("Password / PIN must be at least 4 characters.")
+            new_hash = hash_passcode(supplied_secret)
+            if profile is None:
+                profile = {
+                    "user_id": clean_uid,
+                    "name": (name or "").strip() or clean_uid,
+                    "role": "student",
+                    "passcode_hash": new_hash,
+                    "enrolled_roadmaps": [],
+                    "created_at": _utc_now_iso(),
+                    "updated_at": _utc_now_iso(),
+                }
+            else:
+                profile["passcode_hash"] = new_hash
+                if name and not profile.get("name"):
+                    profile["name"] = name.strip()
+                profile["updated_at"] = _utc_now_iso()
+            _store.upsert_user_profile(profile)
+
     if profile:
         changed = False
         if name and not profile.get("name"):
@@ -1198,7 +1239,7 @@ def login_user(
         "role": resolved_role,
         "is_admin": admin_ok,
         "require_onboarding": require_onboarding,
-        "profile": profile,
+        "profile": _sanitize_profile_for_client(profile),
         "suggestions": get_course_suggestions(),
     }
 
@@ -1515,6 +1556,7 @@ async def submit_diagnostic_assessment(
         "user_id": clean_uid,
         "name": resolved_name,
         "role": existing_profile.get("role") or "student",
+        **({"passcode_hash": existing_profile["passcode_hash"]} if existing_profile.get("passcode_hash") else {}),
         "selected_course": roadmap["title"],
         "active_roadmap_id": roadmap["roadmap_id"],
         "active_course_slug": roadmap.get("course_slug") or resolved_slug,
@@ -1533,7 +1575,7 @@ async def submit_diagnostic_assessment(
     merged_roadmap = get_merged_roadmap(roadmap["roadmap_id"], user_id=clean_uid)
     return {
         "assessment": assessment_record,
-        "profile": profile,
+        "profile": _sanitize_profile_for_client(profile),
         "roadmap": merged_roadmap,
     }
 
@@ -1571,6 +1613,7 @@ async def complete_onboarding(
         "user_id": clean_uid,
         "name": (name or existing.get("name") or clean_uid).strip(),
         "role": existing.get("role") or "student",
+        **({"passcode_hash": existing["passcode_hash"]} if existing.get("passcode_hash") else {}),
         "selected_course": roadmap["title"],
         "active_roadmap_id": roadmap["roadmap_id"],
         "active_course_slug": roadmap.get("course_slug") or _slugify(roadmap["title"]),
@@ -1583,7 +1626,7 @@ async def complete_onboarding(
     _store.upsert_user_profile(profile)
 
     merged_roadmap = get_merged_roadmap(roadmap["roadmap_id"], user_id=clean_uid)
-    return {"profile": profile, "roadmap": merged_roadmap}
+    return {"profile": _sanitize_profile_for_client(profile), "roadmap": merged_roadmap}
 
 
 def _extract_json_object(raw_text: str) -> dict[str, Any]:

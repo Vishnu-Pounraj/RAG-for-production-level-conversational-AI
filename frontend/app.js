@@ -16,6 +16,7 @@
     chatTitle: document.getElementById("chatTitle"),
     sessionMeta: document.getElementById("sessionMeta"),
     courseProgressPct: document.getElementById("courseProgressPct"),
+    hubMasteryRingArc: document.getElementById("hubMasteryRingArc"),
     themeToggleBtn: document.getElementById("themeToggleBtn"),
     themeIcon: document.getElementById("themeIcon"),
     themeLabel: document.getElementById("themeLabel"),
@@ -78,12 +79,17 @@
     clearAllChatsBtn: document.getElementById("clearAllChatsBtn"),
     deleteChatTabBtn: document.getElementById("deleteChatTabBtn"),
     newChatBtn: document.getElementById("newChatBtn"),
+    hubLanguageSelect: document.getElementById("hubLanguageSelect"),
+    voiceAutoSpeakBtn: document.getElementById("voiceAutoSpeakBtn"),
     hubSessionSelect: document.getElementById("hubSessionSelect"),
     tutorScopeLabel: document.getElementById("tutorScopeLabel"),
     hubMessages: document.getElementById("hubMessages"),
     hubChatForm: document.getElementById("hubChatForm"),
     hubQueryInput: document.getElementById("hubQueryInput"),
     hubCharCount: document.getElementById("hubCharCount"),
+    hubMicBtn: document.getElementById("hubMicBtn"),
+    voiceWaveBar: document.getElementById("voiceWaveBar"),
+    voiceWaveLabel: document.getElementById("voiceWaveLabel"),
     hubSendBtn: document.getElementById("hubSendBtn"),
     hubStopBtn: document.getElementById("hubStopBtn"),
 
@@ -108,8 +114,10 @@
 
     // Onboarding modal
     onboardingModal: document.getElementById("onboardingModal"),
+    loginModalCard: document.querySelector("#onboardingModal .modal-card"),
     modalStepper: document.getElementById("modalStepper"),
     loginStep: document.getElementById("loginStep"),
+    loginRoleToggle: document.getElementById("loginRoleToggle"),
     courseQuestionStep: document.getElementById("courseQuestionStep"),
     loginForm: document.getElementById("loginForm"),
     loginBadge: document.getElementById("loginBadge"),
@@ -119,6 +127,7 @@
     loginUserId: document.getElementById("loginUserId"),
     loginUserName: document.getElementById("loginUserName"),
     adminKeyRow: document.getElementById("adminKeyRow"),
+    loginPassLabel: document.getElementById("loginPassLabel"),
     loginAdminKey: document.getElementById("loginAdminKey"),
     closeLoginBtn: document.getElementById("closeLoginBtn"),
     loginStatus: document.getElementById("loginStatus"),
@@ -135,6 +144,7 @@
     assessmentSub: document.getElementById("assessmentSub"),
     assessmentProgressText: document.getElementById("assessmentProgressText"),
     assessmentProgressFill: document.getElementById("assessmentProgressFill"),
+    assessmentRingArc: document.getElementById("assessmentRingArc"),
     assessmentForm: document.getElementById("assessmentForm"),
     assessmentQuestionsBox: document.getElementById("assessmentQuestionsBox"),
     assessmentBackBtn: document.getElementById("assessmentBackBtn"),
@@ -146,6 +156,7 @@
     closeMindMapBtn: document.getElementById("closeMindMapBtn"),
     mindMapTitle: document.getElementById("mindMapTitle"),
     mindMapProgressPill: document.getElementById("mindMapProgressPill"),
+    mmProgressRingArc: document.getElementById("mmProgressRingArc"),
     mindMapWeakFilter: document.getElementById("mindMapWeakFilter"),
     mmThemeToggleBtn: document.getElementById("mmThemeToggleBtn"),
     mmThemeIcon: document.getElementById("mmThemeIcon"),
@@ -183,8 +194,15 @@
       userName: "",
       lmsName: "",
       language: "English",
+      autoSpeak: false,
     }),
     sending: false,
+    recording: false,
+    mediaRecorder: null,
+    audioChunks: [],
+    currentAudio: null,
+    currentAudioUrl: null,
+    activeSpeakBtn: null,
     abortController: null,
     roadmap: null,
     activeNodeId: null,
@@ -202,7 +220,7 @@
     mmSelectedSubtopicId: null,
     mmWeakOnly: false,
     isAdmin: false,
-    adminKey: "",
+    loginRole: isAdminRoute ? "admin" : "student",
     hasEnteredHub: false,
   };
 
@@ -610,6 +628,28 @@
     }
     wrapper.appendChild(bubble);
 
+    let voiceBtn = null;
+    if (msg.role === "assistant" && !msg.isError) {
+      const actionsRow = document.createElement("div");
+      actionsRow.className = "msg-actions";
+      actionsRow.hidden = Boolean(msg.streaming);
+
+      voiceBtn = document.createElement("button");
+      voiceBtn.type = "button";
+      voiceBtn.className = "msg-voice-btn";
+      voiceBtn.innerHTML = "🔊 Listen";
+      voiceBtn.title = "Listen to this response";
+      voiceBtn.addEventListener("click", () => {
+        if (state.activeSpeakBtn === voiceBtn) {
+          stopVoicePlayback();
+        } else {
+          speakMessageText(msg.content, msg.language || state.settings.language || "English", voiceBtn);
+        }
+      });
+      actionsRow.appendChild(voiceBtn);
+      wrapper.appendChild(actionsRow);
+    }
+
     const sourcesBox = document.createElement("div");
     sourcesBox.className = "sources-box";
     renderSourcesInto(sourcesBox, msg.sources);
@@ -620,7 +660,151 @@
     renderFollowupsInto(followupsBox, msg.suggestedQuestions);
     wrapper.appendChild(followupsBox);
 
-    return { wrapper, bubble, sourcesBox, followupsBox };
+    return { wrapper, bubble, voiceBtn, sourcesBox, followupsBox };
+  }
+
+  function setSvgRingPercent(arcEl, pct, radius = 12) {
+    if (!arcEl) return;
+    const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+    const circumference = 2 * Math.PI * radius;
+    arcEl.style.strokeDasharray = circumference.toFixed(2);
+    arcEl.style.strokeDashoffset = (circumference * (1 - clamped / 100)).toFixed(2);
+  }
+
+  function setVoiceWaveform(mode = "", label = "") {
+    if (!els.voiceWaveBar) return;
+    if (!mode) {
+      els.voiceWaveBar.hidden = true;
+      els.voiceWaveBar.classList.remove("is-listening", "is-speaking");
+      return;
+    }
+    els.voiceWaveBar.hidden = false;
+    els.voiceWaveBar.classList.toggle("is-listening", mode === "listening");
+    els.voiceWaveBar.classList.toggle("is-speaking", mode === "speaking");
+    if (els.voiceWaveLabel && label) {
+      els.voiceWaveLabel.textContent = label;
+    }
+  }
+
+  function stopVoicePlayback() {
+    setVoiceWaveform("");
+    if (state.currentAudio) {
+      try {
+        state.currentAudio.pause();
+        state.currentAudio.currentTime = 0;
+      } catch {
+        // Ignore audio stop failure
+      }
+      state.currentAudio = null;
+    }
+    if (state.currentAudioUrl) {
+      try {
+        URL.revokeObjectURL(state.currentAudioUrl);
+      } catch {
+        // Ignore revoke failure
+      }
+      state.currentAudioUrl = null;
+    }
+    if (window.speechSynthesis) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore synthesis cancel failure
+      }
+    }
+    if (state.activeSpeakBtn) {
+      state.activeSpeakBtn.classList.remove("is-speaking");
+      state.activeSpeakBtn.innerHTML = "🔊 Listen";
+      state.activeSpeakBtn = null;
+    }
+  }
+
+  function fallbackBrowserSpeak(text, language, btnEl) {
+    if (!window.speechSynthesis || !text) {
+      stopVoicePlayback();
+      return;
+    }
+    try {
+      const clean = String(text)
+        .replace(/```[\s\S]*?```/g, " ")
+        .replace(/[*_`#]/g, "")
+        .slice(0, 1800);
+      const utter = new SpeechSynthesisUtterance(clean);
+      const langMap = {
+        english: "en-US",
+        hindi: "hi-IN",
+        tamil: "ta-IN",
+        telugu: "te-IN",
+        kannada: "kn-IN",
+        malayalam: "ml-IN",
+        spanish: "es-ES",
+        french: "fr-FR",
+        german: "de-DE",
+        arabic: "ar-SA",
+        portuguese: "pt-BR",
+        japanese: "ja-JP",
+        chinese: "zh-CN",
+      };
+      utter.lang = langMap[String(language || "english").toLowerCase()] || "en-US";
+      utter.onend = () => stopVoicePlayback();
+      utter.onerror = () => stopVoicePlayback();
+      window.speechSynthesis.speak(utter);
+    } catch {
+      stopVoicePlayback();
+    }
+  }
+
+  async function speakMessageText(text, language = "English", btnEl = null) {
+    const cleanText = String(text || "").trim();
+    if (!cleanText) return;
+    stopVoicePlayback();
+
+    if (btnEl) {
+      state.activeSpeakBtn = btnEl;
+      btnEl.classList.add("is-speaking");
+      btnEl.innerHTML = "⏹ Stop";
+    }
+    setVoiceWaveform("speaking", `Speaking in ${language || "English"}...`);
+
+    try {
+      const res = await authFetch(`${getApiBase()}/voice/speak`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: cleanText, language: language || "English" }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      state.currentAudio = audio;
+      state.currentAudioUrl = url;
+      audio.onended = () => stopVoicePlayback();
+      audio.onerror = () => fallbackBrowserSpeak(cleanText, language, btnEl);
+      await audio.play();
+    } catch {
+      fallbackBrowserSpeak(cleanText, language, btnEl);
+    }
+  }
+
+  function syncVoiceLanguageUi() {
+    const lang = state.settings.language || "English";
+    if (els.hubLanguageSelect) {
+      const hasOpt = Array.from(els.hubLanguageSelect.options).some((o) => o.value.toLowerCase() === lang.toLowerCase());
+      if (hasOpt) {
+        const matchedOpt = Array.from(els.hubLanguageSelect.options).find((o) => o.value.toLowerCase() === lang.toLowerCase());
+        els.hubLanguageSelect.value = matchedOpt.value;
+      }
+    }
+    if (els.languageInput && els.languageInput.value !== lang) {
+      els.languageInput.value = lang;
+    }
+    if (els.voiceAutoSpeakBtn) {
+      const on = Boolean(state.settings.autoSpeak);
+      els.voiceAutoSpeakBtn.classList.toggle("is-active", on);
+      els.voiceAutoSpeakBtn.setAttribute("aria-pressed", String(on));
+      els.voiceAutoSpeakBtn.textContent = on ? "🔊" : "🔇";
+      els.voiceAutoSpeakBtn.title = on ? "Auto voice reply: ON (click to mute)" : "Auto voice reply: OFF (click to enable)";
+    }
   }
 
   function buildTutorWelcomeEl() {
@@ -754,6 +938,7 @@
       els.courseSubtitle.textContent = "Click Switch Course to choose what you want to learn";
       els.courseOverview.textContent = "";
       els.courseProgressPct.textContent = "0%";
+      setSvgRingPercent(els.hubMasteryRingArc, 0, 12);
       els.roadmapCountLabel.textContent = "0 / 0 subtopics";
       els.roadmapPanelBar.style.width = "0%";
       els.roadmapTree.innerHTML = "";
@@ -784,6 +969,7 @@
     els.courseSubtitle.textContent = `${details.level || "Beginner"} · ${details.estimated_hours || 12} hrs`;
     els.courseOverview.textContent = details.overview || "";
     els.courseProgressPct.textContent = `${progDone}/${progTotal} · ${summary.progress_percent}%`;
+    setSvgRingPercent(els.hubMasteryRingArc, summary.progress_percent || 0, 12);
     els.roadmapCountLabel.textContent = `${progDone} of ${progTotal} ${progUnit}`;
     els.roadmapPanelBar.style.width = `${summary.progress_percent}%`;
     els.chatTitle.textContent = rm.title || "Learning Hub";
@@ -980,6 +1166,13 @@
     }
   }
 
+  function refreshTutorScopeLabel(node = getActiveNode(), sub = getActiveSubtopic()) {
+    if (!els.tutorScopeLabel) return;
+    els.tutorScopeLabel.textContent = node
+      ? (sub ? `Scoped to: ${node.title} · ${sub.title}` : `Scoped to: ${node.title}`)
+      : "Scoped to active topic";
+  }
+
   function renderNodeDetails(detail) {
     const node = detail ? detail.node : getActiveNode();
     if (!node) return;
@@ -991,9 +1184,7 @@
     els.activeNodeDesc.textContent = node.description || "";
     els.activeNodeStatusSelect.value = status;
     syncMarkCompleteButton(status);
-    els.tutorScopeLabel.textContent = sub
-      ? `Scoped to: ${node.title} · ${sub.title}`
-      : `Scoped to: ${node.title}`;
+    refreshTutorScopeLabel(node, sub);
 
     if (els.activeSubtopicPill) {
       if (sub) {
@@ -1189,6 +1380,7 @@
     const abortController = new AbortController();
     state.sending = true;
     state.abortController = abortController;
+    if (els.hubChatCard) els.hubChatCard.classList.add("is-streaming");
     els.hubSendBtn.disabled = true;
     els.hubStopBtn.hidden = false;
 
@@ -1305,6 +1497,7 @@
           assistantMsg.content = data.content || assistantMsg.content || "No response returned.";
           assistantMsg.sources = Array.isArray(data.source_file) ? data.source_file : [];
           assistantMsg.suggestedQuestions = Array.isArray(data.suggested_questions) ? data.suggested_questions : [];
+          if (data.language) assistantMsg.language = data.language;
 
           if (data.history_title && session.title === "New Conversation") {
             session.title = data.history_title;
@@ -1312,17 +1505,27 @@
             session.title = query.slice(0, 42);
           }
 
+          let activeVoiceBtn = null;
           for (const container of activeContainers) {
             const pair = getLastBubblePair(container);
             if (!pair) continue;
             pair.bubble.classList.remove("streaming");
             if (assistantMsg.isError) pair.node.classList.add("error");
             pair.bubble.innerHTML = formatRagContent(assistantMsg.content);
+            const actionsRow = pair.node.querySelector(".msg-actions");
+            if (actionsRow && !assistantMsg.isError) {
+              actionsRow.hidden = false;
+              activeVoiceBtn = actionsRow.querySelector(".msg-voice-btn");
+            }
             renderSourcesInto(pair.sources, assistantMsg.sources);
             if (pair.followups) {
               renderFollowupsInto(pair.followups, assistantMsg.suggestedQuestions);
             }
             container.scrollTop = container.scrollHeight;
+          }
+
+          if (state.settings.autoSpeak && !assistantMsg.isError && assistantMsg.content) {
+            speakMessageText(assistantMsg.content, assistantMsg.language || state.settings.language || "English", activeVoiceBtn);
           }
         }
       };
@@ -1371,6 +1574,7 @@
     } finally {
       state.sending = false;
       state.abortController = null;
+      if (els.hubChatCard) els.hubChatCard.classList.remove("is-streaming");
       els.hubSendBtn.disabled = false;
       els.hubStopBtn.hidden = true;
       saveSessions();
@@ -1447,7 +1651,7 @@
   }
 
   function syncAdminUi() {
-    const showAdminControls = isAdminRoute && state.isAdmin;
+    const showAdminControls = Boolean(state.isAdmin);
     els.openKbDrawerBtn.hidden = !showAdminControls;
     if (!showAdminControls) {
       els.kbDrawer.hidden = true;
@@ -1463,6 +1667,9 @@
   }
 
   function syncModalStepper(activeStep) {
+    if (els.loginModalCard) {
+      els.loginModalCard.classList.toggle("is-login-split", activeStep === "login");
+    }
     if (!els.modalStepper) return;
     const order = ["login", "course", "assessment"];
     const activeIdx = Math.max(0, order.indexOf(activeStep));
@@ -1474,33 +1681,51 @@
   }
 
   function getAdminHeaders(extra = {}) {
-    return getAuthHeaders({
-      ...extra,
-      "X-User-Id": state.settings.userId || "",
-      "X-Admin-Key": state.adminKey || "",
-    });
+    return getAuthHeaders(extra);
   }
 
-  function configureLoginStepForRoute() {
-    if (isAdminRoute) {
+  function configureLoginStepForRole(targetRole = state.loginRole) {
+    const resolvedRole = targetRole === "admin" ? "admin" : "student";
+    state.loginRole = resolvedRole;
+    if (els.loginRoleToggle) {
+      els.loginRoleToggle.querySelectorAll(".role-pill").forEach((btn) => {
+        const active = btn.dataset.loginRole === resolvedRole;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-selected", String(active));
+      });
+    }
+    els.adminKeyRow.hidden = false;
+    if (resolvedRole === "admin") {
       els.loginBadge.textContent = "Admin Access";
       els.onboardingTitle.textContent = "Admin Console · Knowledge Base";
-      els.loginSubtitle.textContent = "Sign in with an Admin ID to manage documents and course roadmaps.";
+      els.loginSubtitle.textContent = "Sign in with an Admin ID and Admin Passcode to manage documents and course roadmaps.";
       els.loginIdLabel.textContent = "Admin User ID";
       els.loginUserId.placeholder = "admin";
-      els.adminKeyRow.hidden = false;
-      els.loginUserId.value = state.isAdmin && state.settings.userId ? state.settings.userId : "admin";
-      els.loginUserName.value = state.isAdmin && state.settings.userName ? state.settings.userName : "";
+      if (els.loginPassLabel) els.loginPassLabel.textContent = "Admin Passcode";
+      els.loginAdminKey.placeholder = "Enter admin passcode";
+      els.loginAdminKey.required = false;
+      els.loginAdminKey.minLength = 0;
+      const curVal = (els.loginUserId.value || "").trim();
+      if (!curVal || curVal === "student_001") {
+        els.loginUserId.value = state.isAdmin && state.settings.userId ? state.settings.userId : "admin";
+      }
+      els.loginUserName.value = state.isAdmin && state.settings.userName ? state.settings.userName : els.loginUserName.value;
       els.closeLoginBtn.hidden = !state.hasEnteredHub || !state.isAdmin;
     } else {
       els.loginBadge.textContent = "Student Login";
       els.onboardingTitle.textContent = "Welcome to AI LMS Learning Hub";
-      els.loginSubtitle.textContent = "Sign in with your Student ID to complete setup and launch your Learning Hub.";
+      els.loginSubtitle.textContent = "Sign in with your Student ID and Passcode / PIN to launch your Learning Hub.";
       els.loginIdLabel.textContent = "Student / User ID";
       els.loginUserId.placeholder = "student_001";
-      els.adminKeyRow.hidden = true;
-      els.loginUserId.value = state.settings.userId || "student_001";
-      els.loginUserName.value = state.settings.userName || "";
+      if (els.loginPassLabel) els.loginPassLabel.textContent = "Password / PIN";
+      els.loginAdminKey.placeholder = "Enter or create 4+ char PIN";
+      els.loginAdminKey.required = true;
+      els.loginAdminKey.minLength = 4;
+      const curVal = (els.loginUserId.value || "").trim();
+      if (!curVal || curVal === "admin") {
+        els.loginUserId.value = (!state.isAdmin && state.settings.userId) ? state.settings.userId : "student_001";
+      }
+      els.loginUserName.value = (!state.isAdmin && state.settings.userName) ? state.settings.userName : els.loginUserName.value;
       els.closeLoginBtn.hidden = !state.hasEnteredHub;
     }
   }
@@ -1519,7 +1744,7 @@
     els.onboardingStatus.className = "kb-status";
     els.assessmentStatus.textContent = "";
     els.assessmentStatus.className = "kb-status";
-    els.loginAdminKey.value = state.adminKey || "";
+    els.loginAdminKey.value = "";
     const activeLevel = state.selectedSkillLevel || "zero";
     els.skillLevelPills.querySelectorAll(".skill-pill").forEach((pill) => {
       pill.classList.toggle("active", pill.dataset.level === activeLevel);
@@ -1527,7 +1752,7 @@
     if (showCourseStepOnly && !state.pendingAssessment) {
       els.learningGoalInput.value = "";
     }
-    configureLoginStepForRoute();
+    configureLoginStepForRole(isAdminRoute ? "admin" : state.loginRole);
     if (showCourseStepOnly) {
       renderCourseSuggestions(els.courseSearchInput.value);
       loadSuggestions();
@@ -1538,8 +1763,10 @@
     const questions = (state.pendingAssessment && state.pendingAssessment.questions) || [];
     const total = questions.length || 5;
     const answered = questions.filter((q) => state.assessmentAnswers[q.id] !== undefined).length;
+    const pct = Math.round((answered / total) * 100);
     els.assessmentProgressText.textContent = `${answered} / ${total} answered`;
-    els.assessmentProgressFill.style.width = `${Math.round((answered / total) * 100)}%`;
+    els.assessmentProgressFill.style.width = `${pct}%`;
+    setSvgRingPercent(els.assessmentRingArc, pct, 18);
   }
 
   function renderDiagnosticQuiz(data) {
@@ -1615,7 +1842,7 @@
     }
   }
 
-  async function applyBackendSessionState(data, fallbackName = "", adminKey = "") {
+  async function applyBackendSessionState(data, fallbackName = "") {
     const cleanUid = String(data.user_id || state.settings.userId || "").trim();
     if (isAdminRoute && !data.is_admin) {
       clearAuthToken();
@@ -1632,14 +1859,14 @@
       state.settings.userName = "";
     }
     state.isAdmin = Boolean(data.is_admin);
-    state.adminKey = state.isAdmin ? (adminKey || state.adminKey || "").trim() : "";
+    state.loginRole = state.isAdmin ? "admin" : "student";
     els.userIdInput.value = cleanUid;
     saveSettings();
     syncAdminUi();
     loadUserSessions(cleanUid);
 
     state.suggestions = data.suggestions || [];
-    if (isAdminRoute && state.isAdmin) {
+    if (state.isAdmin && isAdminRoute) {
       if (data.profile && data.profile.active_roadmap_id) {
         await loadRoadmapById(data.profile.active_roadmap_id);
       }
@@ -1678,7 +1905,7 @@
     }
   }
 
-  async function performLogin(userId, name = "", role = "student", adminKey = "") {
+  async function performLogin(userId, name = "", role = "student", password = "") {
     const cleanUid = (userId || "").trim();
     if (!cleanUid) {
       exitToAuthGate(false);
@@ -1687,6 +1914,7 @@
 
     els.loginStatus.textContent = "";
     els.loginStatus.className = "kb-status";
+    if (els.loginModalCard) els.loginModalCard.classList.remove("is-error-shake");
 
     try {
       const res = await fetch(`${getApiBase()}/auth/login`, {
@@ -1696,7 +1924,7 @@
           user_id: cleanUid,
           name: (name || "").trim() || null,
           role: role === "admin" ? "admin" : "student",
-          admin_key: (adminKey || "").trim() || null,
+          password: (password || "").trim() || null,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -1707,16 +1935,28 @@
         throw new Error("Server did not return a JWT access token.");
       }
       setAuthToken(data.access_token);
-      await applyBackendSessionState(data, name, adminKey);
+      await applyBackendSessionState(data, name);
     } catch (err) {
       els.loginStatus.textContent = `${role === "admin" ? "Admin sign-in" : "Sign-in"} failed: ${err.message}`;
       els.loginStatus.className = "kb-status err";
+      if (els.loginModalCard) {
+        els.loginModalCard.classList.remove("is-error-shake");
+        void els.loginModalCard.offsetWidth;
+        els.loginModalCard.classList.add("is-error-shake");
+      }
     }
   }
 
   function applyTheme(theme) {
     const resolved = theme === "dark" ? "dark" : "light";
-    document.documentElement.setAttribute("data-theme", resolved);
+    const root = document.documentElement;
+    root.classList.add("is-theme-switching");
+    root.setAttribute("data-theme", resolved);
+    if (document.body) {
+      document.body.setAttribute("data-theme", resolved);
+    }
+    void root.offsetHeight;
+    requestAnimationFrame(() => root.classList.remove("is-theme-switching"));
     try {
       localStorage.setItem(THEME_KEY, resolved);
     } catch {
@@ -1913,6 +2153,10 @@
     const doneSubs = summary.completed_subtopics || 0;
     const totalSubs = summary.total_subtopics || 0;
     els.mindMapTitle.textContent = `${rm.title || "Course"} · Graphical Mind-Map`;
+    const mmPct = totalSubs > 0
+      ? Math.round((doneSubs / totalSubs) * 100)
+      : Math.round(((summary.completed_count || 0) / Math.max(1, summary.total_nodes || 1)) * 100);
+    setSvgRingPercent(els.mmProgressRingArc, mmPct, 12);
     els.mindMapProgressPill.textContent = totalSubs > 0
       ? `${doneSubs} / ${totalSubs} Subtopics Mastered`
       : `${summary.completed_count || 0} / ${summary.total_nodes || 0} Completed`;
@@ -2124,7 +2368,7 @@
       clearAuthToken();
       state.roadmap = null;
       state.isAdmin = false;
-      state.adminKey = "";
+      state.loginRole = isAdminRoute ? "admin" : "student";
       syncAdminUi();
       exitToAuthGate(false);
     });
@@ -2313,6 +2557,109 @@
 
   wireComposer(els.hubChatForm, els.hubQueryInput, els.hubCharCount);
 
+  if (els.hubLanguageSelect) {
+    els.hubLanguageSelect.addEventListener("change", () => {
+      state.settings.language = els.hubLanguageSelect.value || "English";
+      saveSettings();
+      syncVoiceLanguageUi();
+    });
+  }
+
+  if (els.voiceAutoSpeakBtn) {
+    els.voiceAutoSpeakBtn.addEventListener("click", () => {
+      state.settings.autoSpeak = !state.settings.autoSpeak;
+      if (!state.settings.autoSpeak) stopVoicePlayback();
+      saveSettings();
+      syncVoiceLanguageUi();
+    });
+  }
+
+  async function toggleVoiceRecording() {
+    if (state.sending) return;
+    if (state.recording && state.mediaRecorder) {
+      state.mediaRecorder.stop();
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      els.tutorScopeLabel.textContent = "Microphone API unavailable in this browser";
+      return;
+    }
+    stopVoicePlayback();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+        ? "audio/webm;codecs=opus"
+        : (MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "");
+      const recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+      state.audioChunks = [];
+      state.mediaRecorder = recorder;
+      state.recording = true;
+      if (els.hubMicBtn) {
+        els.hubMicBtn.classList.add("is-recording");
+        els.hubMicBtn.setAttribute("aria-pressed", "true");
+        els.hubMicBtn.textContent = "⏹";
+      }
+      setVoiceWaveform("listening", "Listening · Speak in any language");
+      els.tutorScopeLabel.textContent = "Listening... click ⏹ to transcribe";
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) state.audioChunks.push(ev.data);
+      };
+
+      recorder.onstop = async () => {
+        state.recording = false;
+        state.mediaRecorder = null;
+        stream.getTracks().forEach((t) => t.stop());
+        if (els.hubMicBtn) {
+          els.hubMicBtn.classList.remove("is-recording");
+          els.hubMicBtn.setAttribute("aria-pressed", "false");
+          els.hubMicBtn.textContent = "🎙";
+        }
+        setVoiceWaveform("");
+
+        const blob = new Blob(state.audioChunks, { type: recorder.mimeType || "audio/webm" });
+        state.audioChunks = [];
+        if (blob.size < 200) {
+          els.tutorScopeLabel.textContent = "No speech captured — try speaking closer to mic";
+          return;
+        }
+
+        els.tutorScopeLabel.textContent = "Transcribing with Whisper...";
+        try {
+          const fd = new FormData();
+          fd.append("file", blob, "voice.webm");
+          if (state.settings.language && state.settings.language !== "Auto") {
+            fd.append("language", state.settings.language);
+          }
+          const res = await authFetch(`${getApiBase()}/voice/transcribe`, {
+            method: "POST",
+            body: fd,
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+          const transcript = String(data.text || "").trim();
+          refreshTutorScopeLabel();
+          if (transcript.length >= 2) {
+            els.hubQueryInput.value = transcript;
+            els.hubCharCount.textContent = `${transcript.length} / 500`;
+            sendChatQuery(transcript);
+          }
+        } catch (err) {
+          els.tutorScopeLabel.textContent = `Voice failed: ${err.message}`;
+        }
+      };
+
+      recorder.start();
+    } catch (err) {
+      state.recording = false;
+      els.tutorScopeLabel.textContent = `Mic access denied: ${err.message}`;
+    }
+  }
+
+  if (els.hubMicBtn) {
+    els.hubMicBtn.addEventListener("click", toggleVoiceRecording);
+  }
+
   document.querySelectorAll(".tutor-action-chip").forEach((chip) => {
     chip.addEventListener("click", () => {
       const node = getActiveNode();
@@ -2353,14 +2700,24 @@
     renderRoadmap();
   });
 
+  if (els.loginRoleToggle) {
+    els.loginRoleToggle.querySelectorAll(".role-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        configureLoginStepForRole(btn.dataset.loginRole || "student");
+        els.loginStatus.textContent = "";
+        els.loginStatus.className = "kb-status";
+      });
+    });
+  }
+
   els.loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const role = isAdminRoute ? "admin" : "student";
+    const role = state.loginRole === "admin" ? "admin" : "student";
     await performLogin(
       els.loginUserId.value,
       els.loginUserName.value,
       role,
-      isAdminRoute ? els.loginAdminKey.value : ""
+      els.loginAdminKey.value
     );
   });
 
@@ -2643,19 +3000,15 @@
     state.settings = {
       ...state.settings,
       apiBase: els.apiBaseInput.value.trim() || defaultBaseUrl,
-      userId: els.userIdInput.value.trim(),
       lmsName: els.lmsNameInput.value.trim(),
       language: els.languageInput.value.trim() || "English",
     };
     saveSettings();
+    syncVoiceLanguageUi();
     checkHealth();
-    if (state.settings.userId) {
-      const nextRole = state.isAdmin ? "admin" : "student";
-      performLogin(state.settings.userId, state.settings.userName, nextRole, state.adminKey);
-    }
   };
 
-  [els.apiBaseInput, els.userIdInput, els.lmsNameInput, els.languageInput].forEach((input) => {
+  [els.apiBaseInput, els.lmsNameInput, els.languageInput].forEach((input) => {
     input.addEventListener("change", syncSettings);
   });
 
@@ -2668,6 +3021,7 @@
     }
   })();
   applyTheme(savedTheme === "dark" ? "dark" : "light");
+  syncVoiceLanguageUi();
   syncAdminUi();
 
   loadUserSessions(state.settings.userId);

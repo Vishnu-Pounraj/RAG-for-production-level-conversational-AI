@@ -11,6 +11,7 @@ selen.py
 app/scripts/web_scrape.py
 # db
 chroma_db/
+qdrant_db/
 # logs & caches
 .pytest_cache/
 *.log

@@ -12,7 +12,6 @@ from collections import Counter
 from typing import Any
 from urllib.parse import urlparse
 
-import chromadb
 import docx
 from docx.oxml.table import CT_Tbl
 from docx.oxml.text.paragraph import CT_P
@@ -33,7 +32,7 @@ except ImportError:
 
 from app import constant as CONSTANT
 from app import data_access as S3_DATA
-from app import get_chroma_client
+from app import get_vector_client
 from app.embeddings import get_embeddings
 
 try:
@@ -1025,8 +1024,8 @@ class PDFExtractor:
             logger.warning("No text chunks produced after splitting.")
             return None
 
-        client = get_chroma_client(persist_directory=persist_directory)
-        collection_name = CONSTANT.CHROMA_COLLECTIONS
+        client = get_vector_client(persist_directory=persist_directory)
+        collection_name = CONSTANT.VECTOR_COLLECTION
         collection = client.get_or_create_collection(name=collection_name)
 
         # Replace only chunks belonging to the re-extracted S3 keys so other courses stay intact

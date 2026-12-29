@@ -17,7 +17,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/styles.css?v=corp7" />
 </head>
 
 <body>
@@ -39,7 +39,14 @@
       </div>
 
       <div class="topbar-right">
-        <span class="course-progress-pill" id="courseProgressPct" title="Course completion">0%</span>
+        <div class="hub-ring-pill" title="Course completion">
+          <svg class="svg-ring" viewBox="0 0 32 32" aria-hidden="true">
+            <circle class="svg-ring-track" cx="16" cy="16" r="12"></circle>
+            <circle class="svg-ring-arc" id="hubMasteryRingArc" cx="16" cy="16" r="12"
+              stroke-dasharray="75.4" stroke-dashoffset="75.4"></circle>
+          </svg>
+          <span class="course-progress-pill" id="courseProgressPct">0%</span>
+        </div>
         <button class="btn btn-secondary btn-sm theme-toggle-btn" id="themeToggleBtn" type="button"
           aria-label="Toggle light or dark theme" title="Switch Light / Dark theme">
           <span id="themeIcon" aria-hidden="true">☾</span>
@@ -129,7 +136,7 @@
               <div class="assessment-alert-copy" id="assessmentAlertText"></div>
               <div class="weak-topic-chips" id="weakTopicChips" hidden></div>
             </div>
-            <button class="alert-action" id="practiceWeakBtn" type="button">Practice 3 MCQs</button>
+            <button class="alert-action" id="practiceWeakBtn" type="button">Practice MCQs</button>
           </div>
 
           <!-- Video Stage -->
@@ -195,6 +202,25 @@
               <h3>AI Tutor</h3>
             </div>
             <div class="tutor-header-actions">
+              <select class="session-select lang-select" id="hubLanguageSelect" aria-label="Tutor language" title="Chat & Voice Language">
+                <option value="Auto">🌐 Auto</option>
+                <option value="Tanglish">Tanglish</option>
+                <option value="English" selected>English</option>
+                <option value="Tamil">தமிழ் (Tamil)</option>
+                <option value="Hindi">हिन्दी (Hindi)</option>
+                <option value="Telugu">తెలుగు (Telugu)</option>
+                <option value="Kannada">ಕನ್ನಡ (Kannada)</option>
+                <option value="Malayalam">മലയാളം (Malayalam)</option>
+                <!-- <option value="Spanish">Español</option>
+                <option value="French">Français</option>
+                <option value="German">Deutsch</option>
+                <option value="Arabic">العربية</option>
+                <option value="Portuguese">Português</option>
+                <option value="Japanese">日本語</option>
+                <option value="Chinese">中文</option> -->
+              </select>
+              <button class="btn btn-ghost btn-xs voice-toggle-btn" id="voiceAutoSpeakBtn" type="button"
+                aria-pressed="false" title="Toggle auto voice playback for tutor replies">🔇</button>
               <button class="btn btn-secondary btn-xs" id="newChatBtn" type="button" title="Start a new chat tab">+ New</button>
               <div class="tutor-menu-wrap">
                 <button class="btn btn-ghost btn-xs tutor-menu-btn" id="tutorMenuBtn" type="button" aria-haspopup="true" aria-expanded="false" title="Chat tab actions">⋯</button>
@@ -215,10 +241,13 @@
         <div class="hub-messages thin-scroll" id="hubMessages"></div>
 
         <div class="tutor-footer">
-          <div class="tutor-quick-actions">
-            <button class="chip tutor-action-chip" type="button" data-tutor-mode="explain">Explain</button>
-            <button class="chip tutor-action-chip" type="button" data-tutor-mode="example">Example</button>
-            <button class="chip tutor-action-chip" type="button" data-tutor-mode="quiz">Quiz Me</button>
+          <div class="voice-wave-bar" id="voiceWaveBar" hidden>
+            <div class="voice-wave-bars" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span>
+            </div>
+            <span class="voice-wave-label" id="voiceWaveLabel">Listening · Speak in any language</span>
           </div>
           <form class="composer hub-composer" id="hubChatForm">
             <textarea id="hubQueryInput" rows="1" minlength="2" maxlength="500"
@@ -226,6 +255,8 @@
             <div class="composer-actions">
               <span class="char-count" id="hubCharCount">0 / 500</span>
               <div class="composer-buttons">
+                <button class="btn btn-secondary btn-xs mic-btn" id="hubMicBtn" type="button" aria-pressed="false"
+                  title="Speak in any language (Groq Whisper)">🎙</button>
                 <button class="btn btn-danger btn-xs" id="hubStopBtn" type="button" hidden>Stop</button>
                 <button class="btn btn-primary btn-xs" id="hubSendBtn" type="submit">Send</button>
               </div>
@@ -318,7 +349,24 @@
       <span id="gateThemeIcon" aria-hidden="true">☾</span>
       <span id="gateThemeLabel">Dark</span>
     </button>
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
+    <div class="modal-card is-login-split" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
+      <aside class="auth-brand-aside" aria-hidden="true">
+        <div class="auth-aside-top">
+          <div class="auth-brand-chip">
+            <span class="brand-mark is-sm">VIS</span>
+            <span>VIS · Learning Studio</span>
+          </div>
+          <h2 class="auth-aside-title">Structured AI-Guided Learning</h2>
+          <p class="auth-aside-copy">Calibrated roadmaps, citation-grounded knowledge, and voice coaching across 13 languages.</p>
+          <ul class="auth-feature-list">
+            <li><span class="feat-dot"></span><span>5Q Diagnostic Calibration</span></li>
+            <li><span class="feat-dot"></span><span>Grounded PDF Knowledge Base</span></li>
+            <li><span class="feat-dot"></span><span>Multilingual Voice Copilot</span></li>
+          </ul>
+        </div>
+        <div class="auth-security-badge">JWT Secured Workspace</div>
+      </aside>
+      <div class="auth-form-main">
       <div class="modal-stepper" id="modalStepper" aria-label="Onboarding steps">
         <div class="stepper-item active" data-step="login">
           <span class="stepper-num">1</span>
@@ -338,8 +386,12 @@
 
       <div class="modal-step" id="loginStep">
         <span class="modal-badge" id="loginBadge" hidden>Sign In</span>
+        <div class="role-switch" id="loginRoleToggle" role="tablist" aria-label="Account role">
+          <button class="role-pill active" type="button" role="tab" aria-selected="true" data-login-role="student">Student</button>
+          <button class="role-pill" type="button" role="tab" aria-selected="false" data-login-role="admin">Admin</button>
+        </div>
         <h2 id="onboardingTitle">Welcome to AI LMS Learning Hub</h2>
-        <p class="modal-sub" id="loginSubtitle">Sign in with your Student ID to complete setup and launch your personalized Learning Hub.</p>
+        <p class="modal-sub" id="loginSubtitle">Sign in with your Student ID and Passcode / PIN to launch your personalized Learning Hub.</p>
         <form id="loginForm" class="modal-form">
           <label>
             <span id="loginIdLabel">Student / User ID</span>
@@ -349,14 +401,14 @@
             <span>Your Name (optional)</span>
             <input type="text" id="loginUserName" placeholder="Alex" autocomplete="name" />
           </label>
-          <label id="adminKeyRow" hidden>
-            <span>Admin Passcode (if configured)</span>
-            <input type="password" id="loginAdminKey" placeholder="Enter admin passcode"
-              autocomplete="current-password" />
+          <label id="adminKeyRow">
+            <span id="loginPassLabel">Password / PIN</span>
+            <input type="password" id="loginAdminKey" placeholder="Enter or set 4+ char PIN"
+              autocomplete="current-password" minlength="4" required />
           </label>
           <div class="modal-actions">
             <button class="btn btn-ghost" id="closeLoginBtn" type="button" hidden>Cancel</button>
-            <button class="btn btn-primary full-width" id="loginSubmitBtn" type="submit">Continue →</button>
+            <button class="btn btn-primary full-width" id="loginSubmitBtn" type="submit">Sign In &amp; Continue →</button>
           </div>
           <div class="kb-status" id="loginStatus" role="status" aria-live="polite"></div>
         </form>
@@ -410,12 +462,21 @@
 
       <div class="modal-step" id="assessmentStep" hidden>
         <div class="assessment-modal-head">
-          <h2 id="assessmentTitle">Quick Knowledge Check</h2>
-          <span class="quiz-counter" id="assessmentProgressText">0 / 5 answered</span>
+          <div>
+            <h2 id="assessmentTitle">Quick Knowledge Check</h2>
+            <p class="modal-sub" id="assessmentSub" style="margin-bottom:0;">Answer these 5 questions so we can tailor your learning roadmap and AI
+              Tutor to your current level.</p>
+          </div>
+          <div class="quiz-ring-wrap">
+            <svg class="svg-ring is-lg" viewBox="0 0 44 44" aria-hidden="true">
+              <circle class="svg-ring-track" cx="22" cy="22" r="18"></circle>
+              <circle class="svg-ring-arc" id="assessmentRingArc" cx="22" cy="22" r="18"
+                stroke-dasharray="113.1" stroke-dashoffset="113.1"></circle>
+            </svg>
+            <span class="quiz-counter" id="assessmentProgressText">0 / 5 answered</span>
+          </div>
         </div>
-        <p class="modal-sub" id="assessmentSub">Answer these 5 questions so we can tailor your learning roadmap and AI
-          Tutor to your current level.</p>
-        <div class="progress-track" style="margin-bottom: 14px;">
+        <div class="progress-track" style="margin: 12px 0 14px;">
           <div class="progress-fill" id="assessmentProgressFill" style="width: 0%"></div>
         </div>
         <form id="assessmentForm" class="modal-form">
@@ -428,6 +489,7 @@
           <div class="kb-status" id="assessmentStatus" role="status" aria-live="polite"></div>
         </form>
       </div>
+      </div>
     </div>
   </div>
 
@@ -438,7 +500,14 @@
         <button class="btn btn-secondary btn-sm" id="closeMindMapBtn" type="button">← Back to Video &amp; Tutor</button>
         <div class="mindmap-title-wrap">
           <h2 id="mindMapTitle">Course Mind-Map</h2>
-          <span class="course-progress-pill" id="mindMapProgressPill">0 / 0 subtopics</span>
+          <div class="hub-ring-pill">
+            <svg class="svg-ring" viewBox="0 0 32 32" aria-hidden="true">
+              <circle class="svg-ring-track" cx="16" cy="16" r="12"></circle>
+              <circle class="svg-ring-arc" id="mmProgressRingArc" cx="16" cy="16" r="12"
+                stroke-dasharray="75.4" stroke-dashoffset="75.4"></circle>
+            </svg>
+            <span class="course-progress-pill" id="mindMapProgressPill">0 / 0 subtopics</span>
+          </div>
         </div>
       </div>
       <div class="mindmap-topbar-right">
@@ -486,7 +555,7 @@
     </div>
   </div>
 
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=corp7"></script>
 </body>
 
 </html>

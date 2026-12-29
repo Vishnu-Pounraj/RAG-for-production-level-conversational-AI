@@ -2,9 +2,41 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import os
 import time
 from typing import Any
+
+logger = logging.getLogger(__name__)
+_DEV_FALLBACK_WARNED = False
+
+
+def hash_passcode(passcode: str) -> str:
+    """Hash a user passcode/PIN with PBKDF2-HMAC-SHA256 and a random 16-byte salt."""
+    raw = str(passcode or "").strip()
+    if not raw:
+        raise ValueError("Passcode cannot be empty.")
+    salt = os.urandom(16)
+    digest = hashlib.pbkdf2_hmac("sha256", raw.encode("utf-8"), salt, 120_000)
+    return f"pbkdf2_sha256${salt.hex()}${digest.hex()}"
+
+
+def verify_passcode(passcode: str, stored_hash: str) -> bool:
+    """Timing-safe verification of a user passcode/PIN against a stored PBKDF2 hash."""
+    raw = str(passcode or "").strip()
+    encoded = str(stored_hash or "").strip()
+    if not raw or not encoded:
+        return False
+    parts = encoded.split("$")
+    if len(parts) != 3 or parts[0] != "pbkdf2_sha256":
+        return False
+    try:
+        salt = bytes.fromhex(parts[1])
+        expected = bytes.fromhex(parts[2])
+    except ValueError:
+        return False
+    actual = hashlib.pbkdf2_hmac("sha256", raw.encode("utf-8"), salt, 120_000)
+    return hmac.compare_digest(actual, expected)
 
 
 def _b64url_encode(raw: bytes) -> str:
@@ -17,6 +49,7 @@ def _b64url_decode(segment: str) -> bytes:
 
 
 def _get_jwt_secret() -> bytes:
+    global _DEV_FALLBACK_WARNED
     explicit = os.getenv("JWT_SECRET", "").strip()
     if explicit:
         return explicit.encode("utf-8")
@@ -25,6 +58,9 @@ def _get_jwt_secret() -> bytes:
         or os.getenv("GROQ_API_KEY", "").strip()
         or "lms-rag-local-dev-jwt-secret-change-in-prod"
     )
+    if not _DEV_FALLBACK_WARNED:
+        _DEV_FALLBACK_WARNED = True
+        logger.warning("JWT_SECRET is not set; deriving temporary signing secret for dev use.")
     derived = hashlib.sha256(f"lms_jwt::{seed}".encode("utf-8")).hexdigest()
     return derived.encode("utf-8")
 

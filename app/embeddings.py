@@ -1,5 +1,6 @@
 import logging
 import os
+import time
 from typing import Any
 
 import numpy as np
@@ -7,24 +8,11 @@ import requests
 
 logger = logging.getLogger(__name__)
 
-_HF_MODEL_ALIASES = {
-    "all-MiniLM-L6-v2": "sentence-transformers/all-MiniLM-L6-v2",
-}
-_HF_ROUTER_URL = "https://router.huggingface.co/hf-inference/models/{repo_id}/pipeline/feature-extraction"
-
-
-def _resolve_repo_id(model_name: str) -> str:
-    clean = (model_name or "all-MiniLM-L6-v2").strip()
-    if clean in _HF_MODEL_ALIASES:
-        return _HF_MODEL_ALIASES[clean]
-    if "/" not in clean:
-        return f"sentence-transformers/{clean}"
-    return clean
+_JINA_EMBED_URL = "https://api.jina.ai/v1/embeddings"
 
 
 def _normalize_vectors(arr: np.ndarray) -> list[list[float]]:
     if arr.ndim == 3:
-        # Token-level output (batch, tokens, dim) -> mean-pool into sentence vectors
         arr = arr.mean(axis=1)
     elif arr.ndim == 1:
         arr = arr.reshape(1, -1)
@@ -35,73 +23,172 @@ def _normalize_vectors(arr: np.ndarray) -> list[list[float]]:
     return normalized.astype(float).tolist()
 
 
-class HFRouterEmbeddings:
-    """Lightweight Hugging Face Router API embedder compatible with 384-dim sentence-transformers vectors."""
+class LocalSentenceTransformerEmbeddings:
+    """Direct local SentenceTransformer embedder (all-MiniLM-L6-v2, 384-dim)."""
 
-    def __init__(self, model_name: str = "all-MiniLM-L6-v2", timeout: float = 30.0, batch_size: int = 32):
-        self.model_name = model_name
-        self.repo_id = _resolve_repo_id(model_name)
-        self.endpoint_url = _HF_ROUTER_URL.format(repo_id=self.repo_id)
+    def __init__(self, model_name: str = "all-MiniLM-L6-v2"):
+        from sentence_transformers import SentenceTransformer
+
+        clean_name = (model_name or "all-MiniLM-L6-v2").strip()
+        try:
+            self.model = SentenceTransformer(clean_name, local_files_only=True)
+        except Exception:
+            logger.info(f"Local embedding cache miss for '{clean_name}'; downloading from HuggingFace...")
+            self.model = SentenceTransformer(clean_name)
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        clean = [str(t or "") for t in texts]
+        if not clean:
+            return []
+        vecs = self.model.encode(clean, normalize_embeddings=True)
+        return vecs.tolist()
+
+    def embed_query(self, text: str) -> list[float]:
+        vec = self.model.encode([str(text or "")], normalize_embeddings=True)[0]
+        return vec.tolist()
+
+
+class JinaEmbeddings:
+    """Optional hosted Jina AI embedder for 512MB cloud deploys (set USE_JINA_EMBEDDINGS=true)."""
+
+    def __init__(
+        self,
+        model_name: str = "jina-embeddings-v3",
+        dimensions: int = 384,
+        timeout: float = 30.0,
+        batch_size: int = 16,
+    ):
+        env_model = (os.getenv("JINA_EMBED_MODEL") or "").strip()
+        candidate = env_model or (model_name or "").strip()
+        self.model_name = candidate if candidate.startswith("jina-") else "jina-embeddings-v3"
+        self.dimensions = int(os.getenv("EMBEDDING_DIM", str(dimensions)))
         self.timeout = timeout
         self.batch_size = max(1, int(batch_size))
 
     @staticmethod
-    def _get_token() -> str:
-        for env_key in ("HF_TOKEN", "HF_API_KEY", "HUGGINGFACEHUB_API_TOKEN"):
-            val = (os.getenv(env_key) or "").strip()
-            if val:
-                return val
+    def _get_api_key() -> str:
+        val = (os.getenv("JINA_API_KEY") or "").strip()
+        if val:
+            return val
         raise RuntimeError(
-            "HF_TOKEN is not set. Create a free Read token at huggingface.co/settings/tokens and set HF_TOKEN."
+            "JINA_API_KEY is not set. Sign up free (no card required) at https://jina.ai/ and set JINA_API_KEY."
         )
 
-    def _embed_batch(self, texts: list[str]) -> list[list[float]]:
-        token = self._get_token()
+    def _post_with_retry(self, payload: dict[str, Any]) -> dict[str, Any]:
+        api_key = self._get_api_key()
         headers = {
-            "Authorization": f"Bearer {token}",
+            "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
         }
-        payload: dict[str, Any] = {
-            "inputs": texts,
-            "options": {"wait_for_model": True},
-        }
-        resp = requests.post(self.endpoint_url, headers=headers, json=payload, timeout=self.timeout)
-        if resp.status_code >= 400:
-            raise RuntimeError(f"HF Router API error ({resp.status_code}): {resp.text[:300]}")
-        data = resp.json()
-        if isinstance(data, dict) and data.get("error"):
-            raise RuntimeError(f"HF Router API returned error: {data['error']}")
-        arr = np.asarray(data, dtype=np.float32)
-        return _normalize_vectors(arr)
+        last_error = ""
+        for attempt in range(3):
+            resp = requests.post(_JINA_EMBED_URL, headers=headers, json=payload, timeout=self.timeout)
+            if resp.status_code == 429 and attempt < 2:
+                wait_sec = 2.0 * (attempt + 1)
+                logger.warning(f"Jina embedding rate limit (429); retrying in {wait_sec:.0f}s...")
+                time.sleep(wait_sec)
+                continue
+            if resp.status_code >= 400:
+                last_error = f"Jina Embedding API error ({resp.status_code}): {resp.text[:300]}"
+                raise RuntimeError(last_error)
+            return resp.json()
+        raise RuntimeError(last_error or "Jina Embedding API rate limited (429).")
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
-        clean_texts = [str(t or "") for t in texts]
+        clean_texts = [str(t or "").strip() or " " for t in texts]
         if not clean_texts:
             return []
         all_vectors: list[list[float]] = []
+
         for start in range(0, len(clean_texts), self.batch_size):
             batch = clean_texts[start : start + self.batch_size]
-            all_vectors.extend(self._embed_batch(batch))
+            payload = {
+                "model": self.model_name,
+                "task": "retrieval.passage",
+                "dimensions": self.dimensions,
+                "input": batch,
+            }
+            data = self._post_with_retry(payload)
+            items = sorted(data.get("data") or [], key=lambda x: x.get("index", 0))
+            raw_vecs = [item["embedding"] for item in items]
+            if len(raw_vecs) != len(batch):
+                raise RuntimeError(f"Jina API returned {len(raw_vecs)} vectors for {len(batch)} inputs.")
+            arr = np.asarray(raw_vecs, dtype=np.float32)
+            all_vectors.extend(_normalize_vectors(arr))
         return all_vectors
 
     def embed_query(self, text: str) -> list[float]:
-        vectors = self._embed_batch([str(text or "")])
-        return vectors[0]
+        payload = {
+            "model": self.model_name,
+            "task": "retrieval.query",
+            "dimensions": self.dimensions,
+            "input": [str(text or "").strip() or " "],
+        }
+        data = self._post_with_retry(payload)
+        items = data.get("data") or []
+        if not items or not items[0].get("embedding"):
+            raise RuntimeError("Jina API returned empty embedding values.")
+        arr = np.asarray([items[0]["embedding"]], dtype=np.float32)
+        return _normalize_vectors(arr)[0]
+
+# ---------------------------------------------------------------------------
+# Commented Out Alternative: Google Gemini Embeddings (Requires linked billing)
+# Model: models/gemini-embedding-001 (outputDimensionality=384)
+# ---------------------------------------------------------------------------
+# _GEMINI_EMBED_URL = "https://generativelanguage.googleapis.com/v1beta/{model}:embedContent"
+# _GEMINI_BATCH_EMBED_URL = "https://generativelanguage.googleapis.com/v1beta/{model}:batchEmbedContents"
+#
+# class GeminiEmbeddings:
+#     def __init__(self, model_name: str = "models/gemini-embedding-001", output_dimensionality: int = 384, timeout: float = 30.0, batch_size: int = 16):
+#         self.model_name = model_name
+#         self.output_dimensionality = output_dimensionality
+#         self.timeout = timeout
+#         self.batch_size = batch_size
+#
+#     def embed_documents(self, texts: list[str]) -> list[list[float]]:
+#         api_key = os.getenv("GEMINI_API_KEY", "").strip()
+#         headers = {"x-goog-api-key": api_key, "Content-Type": "application/json"}
+#         url = _GEMINI_BATCH_EMBED_URL.format(model=self.model_name)
+#         all_vectors: list[list[float]] = []
+#         for start in range(0, len(texts), self.batch_size):
+#             batch = texts[start : start + self.batch_size]
+#             payload = {
+#                 "requests": [
+#                     {
+#                         "model": self.model_name,
+#                         "content": {"parts": [{"text": str(t or "").strip() or " "}]},
+#                         "taskType": "RETRIEVAL_DOCUMENT",
+#                         "outputDimensionality": self.output_dimensionality,
+#                     }
+#                     for t in batch
+#                 ]
+#             }
+#             resp = requests.post(url, headers=headers, json=payload, timeout=self.timeout)
+#             resp.raise_for_status()
+#             raw_vecs = [item["values"] for item in resp.json().get("embeddings", [])]
+#             all_vectors.extend(_normalize_vectors(np.asarray(raw_vecs, dtype=np.float32)))
+#         return all_vectors
+#
+#     def embed_query(self, text: str) -> list[float]:
+#         api_key = os.getenv("GEMINI_API_KEY", "").strip()
+#         headers = {"x-goog-api-key": api_key, "Content-Type": "application/json"}
+#         url = _GEMINI_EMBED_URL.format(model=self.model_name)
+#         payload = {
+#             "model": self.model_name,
+#             "content": {"parts": [{"text": str(text or "").strip() or " "}]},
+#             "taskType": "RETRIEVAL_QUERY",
+#             "outputDimensionality": self.output_dimensionality,
+#         }
+#         resp = requests.post(url, headers=headers, json=payload, timeout=self.timeout)
+#         resp.raise_for_status()
+#         values = resp.json()["embedding"]["values"]
+#         return _normalize_vectors(np.asarray([values], dtype=np.float32))[0]
 
 
 def get_embeddings(model_name: str = "all-MiniLM-L6-v2"):
-    """Return HF Router API embeddings by default, or local HuggingFaceEmbeddings only when explicitly enabled."""
-    use_api = os.getenv("USE_HF_ROUTER_EMBEDDINGS", "true").strip().lower() != "false"
-    if use_api:
-        return HFRouterEmbeddings(model_name=model_name)
-
-    from langchain_huggingface import HuggingFaceEmbeddings
-
-    try:
-        return HuggingFaceEmbeddings(
-            model_name=model_name,
-            model_kwargs={"local_files_only": True},
-            encode_kwargs={"normalize_embeddings": True},
-        )
-    except Exception:
-        return HuggingFaceEmbeddings(model_name=model_name, encode_kwargs={"normalize_embeddings": True})
+    """Return local SentenceTransformer embeddings by default (set USE_JINA_EMBEDDINGS=true for Jina API)."""
+    if os.getenv("USE_JINA_EMBEDDINGS", "false").strip().lower() == "true":
+        return JinaEmbeddings(model_name="jina-embeddings-v3")
+    # if os.getenv("GEMINI_API_KEY", "").strip():
+    #     return GeminiEmbeddings()
+    return LocalSentenceTransformerEmbeddings(model_name=model_name)

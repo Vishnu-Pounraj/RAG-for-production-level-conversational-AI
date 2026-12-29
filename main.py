@@ -8,13 +8,14 @@ import uuid
 from botocore.exceptions import NoCredentialsError
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import HttpUrl
 from app import constant as CONSTANT
 from app import data_access as S3_FILE
-from app import get_chroma_client, mongodb_conn
+from app import get_vector_client, mongodb_conn
 from app import roadmap_service as ROADMAP
+from app import voice_service as VOICE
 from app.auth import create_access_token, decode_access_token
 from app.models import (
     AssessmentGenerateRequest,
@@ -27,6 +28,7 @@ from app.models import (
     OnboardingRequest,
     RoadmapGenerateRequest,
     RoadmapStatusUpdate,
+    VoiceSpeakRequest,
 )
 from app.scripts import pdf_scrape as PDF_SCRAPE
 try:
@@ -510,12 +512,12 @@ async def chat_stream_endpoint(request: ChatRequest, auth_user: dict = Depends(_
     )
 
 @app.delete("/delete-collection", status_code=status.HTTP_200_OK, dependencies=[Depends(_require_admin)])
-def delete_chroma_collection():
+def delete_vector_collection():
     try:
-        client = get_chroma_client()
-        collection_name = CONSTANT.CHROMA_COLLECTIONS
+        client = get_vector_client()
+        collection_name = CONSTANT.VECTOR_COLLECTION
         try:
-            collection = client.get_collection(name=collection_name)
+            client.delete_collection(name=collection_name)
         except Exception as exc:
             if "not found" in str(exc).lower() or "does not exist" in str(exc).lower():
                 raise HTTPException(
@@ -523,9 +525,10 @@ def delete_chroma_collection():
                     detail=f"Collection '{collection_name}' not found.",
                 )
             raise
-        existing_ids = collection.get()["ids"]
-        if existing_ids:
-            collection.delete(ids=existing_ids)
+        try:
+            get_retriever().refresh_index()
+        except Exception as refresh_exc:
+            logger.warning("Failed to refresh retriever after collection deletion: %s", refresh_exc)
         return {"status": "success", "message": f"Collection '{collection_name}' deleted."}
     except HTTPException:
         raise
@@ -543,6 +546,7 @@ async def auth_login(request: LoginRequest):
             request.name,
             request.role,
             request.admin_key,
+            request.password,
         )
     except PermissionError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc))
@@ -711,4 +715,57 @@ async def update_roadmap_progress_endpoint(
     if updated is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Roadmap '{roadmap_id}' not found.")
     return updated
+
+
+@app.post("/voice/transcribe", status_code=status.HTTP_200_OK)
+async def voice_transcribe_endpoint(
+    file: UploadFile = File(...),
+    language: str | None = Form(default=None),
+    auth_user: dict = Depends(_require_auth),
+):
+    """Transcribe multilingual student voice input using Groq Whisper STT."""
+    audio_bytes = await file.read()
+    if not audio_bytes:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Audio recording is empty.")
+    if len(audio_bytes) > VOICE.MAX_AUDIO_BYTES:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Audio file exceeds 25 MB limit.")
+    try:
+        result = await VOICE.transcribe_audio(
+            audio_bytes=audio_bytes,
+            filename=file.filename or "voice.webm",
+            language_hint=language,
+        )
+        return {"status": "success", **result}
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    except Exception as exc:
+        logger.exception("Voice transcription failed")
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
+
+
+@app.post("/voice/speak", status_code=status.HTTP_200_OK)
+async def voice_speak_endpoint(
+    request: VoiceSpeakRequest,
+    auth_user: dict = Depends(_require_auth),
+):
+    """Synthesize multilingual neural speech MP3 audio for AI Tutor replies via edge-tts."""
+    try:
+        audio_bytes, canonical_lang, voice_name = await VOICE.synthesize_speech_bytes(
+            text=request.text,
+            language=request.language,
+        )
+        return Response(
+            content=audio_bytes,
+            media_type="audio/mpeg",
+            headers={
+                "X-Voice-Name": voice_name,
+                "X-Voice-Language": canonical_lang,
+                "Cache-Control": "no-store",
+            },
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    except Exception as exc:
+        logger.exception("Voice synthesis failed")
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
 

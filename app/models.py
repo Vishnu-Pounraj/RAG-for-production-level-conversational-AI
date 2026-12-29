@@ -12,7 +12,7 @@ class ChatRequest(BaseModel):
     user_id: Optional[Union[str, int]] = Field(default=None, description="User or student identifier")
     session_id: Optional[str] = Field(default=None, description="Conversation session identifier")
     request_id: Optional[str] = Field(default=None, description="Client request identifier")
-    language: str = Field(default="English", description="Response language")
+    language: str = Field(default="English", description="Response language name, ISO code, or 'Auto'")
     lms_name: Optional[str] = Field(default=None, description="LMS display name")
     roadmap_id: Optional[str] = Field(default=None, description="Active roadmap identifier")
     node_id: Optional[str] = Field(default=None, description="Selected roadmap node identifier")
@@ -46,11 +46,17 @@ class ChatResponse(BaseModel):
     data: ChatData
 
 
+class VoiceSpeakRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=6000, description="Assistant text to convert to speech")
+    language: str = Field(default="English", description="Target language name or ISO code")
+
+
 class LoginRequest(BaseModel):
     user_id: str = Field(..., min_length=1, max_length=120, description="User or student identifier")
     name: Optional[str] = Field(default=None, max_length=120, description="Display name")
     role: Literal["student", "admin"] = Field(default="student", description="Requested login role")
-    admin_key: Optional[str] = Field(default=None, max_length=200, description="Optional admin passcode when ADMIN_PASSCODE is configured")
+    password: Optional[str] = Field(default=None, max_length=200, description="Student passcode/PIN or admin passcode")
+    admin_key: Optional[str] = Field(default=None, max_length=200, description="Legacy alias for admin passcode")
 
 
 class OnboardingRequest(BaseModel):

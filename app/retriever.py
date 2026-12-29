@@ -1,12 +1,11 @@
 import logging
 import os
 import re
-import chromadb
 import numpy as np
 from dotenv import load_dotenv
 from rank_bm25 import BM25Okapi
 from . import constant as CONSTANT
-from . import get_chroma_client
+from . import get_vector_client
 from .embeddings import get_embeddings
 
 load_dotenv()
@@ -28,9 +27,9 @@ class HybridRetrieval:
         """Initializes dense embeddings, ChromaDB, BM25 index, and CrossEncoder reranker."""
         logger.info(f"Loading QueryEmbedding: {model_name}...")
         self.embedding = self._load_embeddings(model_name)
-        logger.info("Connecting to ChromaDB...")
+        logger.info("Connecting to Local ChromaDB...")
         self.collection_name = collection_name
-        self.client = get_chroma_client()
+        self.client = get_vector_client()
         self.collection = self.client.get_or_create_collection(name=self.collection_name)
 
         self.corpus_texts = []

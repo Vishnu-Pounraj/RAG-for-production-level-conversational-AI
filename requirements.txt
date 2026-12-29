@@ -6,18 +6,24 @@ pydantic==2.14.0
 python-dotenv==1.2.4
 requests==2.34.2
 
-# Databases (MongoDB Atlas + Chroma Cloud)
+# Databases (MongoDB Atlas + Local ChromaDB)
 pymongo==4.20.2
 dnspython==2.9.2
 chromadb==1.5.9
 
 # LLM, Retrieval & Roadmap Graph
 groq==0.37.1
+edge-tts==7.4.3
 PyYAML==6.0.3
 rank-bm25==0.2.2
 numpy==2.5.4
 networkx==3.7
 boto3==1.43.112
+
+# Local SentenceTransformer Embeddings (needs 2+ GB RAM if deployed to cloud)
+sentence-transformers==6.1.0
+transformers==5.19.0
+torch==2.14.1
 
 # Document Extraction & Text Chunking
 pymupdf==1.28.2

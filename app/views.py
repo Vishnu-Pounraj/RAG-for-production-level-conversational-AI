@@ -627,6 +627,7 @@ async def _generate_suggested_questions(
     active_topic: str = "",
     assessment_summary: str = "",
     chat_history: list[dict] | None = None,
+    language: str = "English",
 ) -> list[str]:
     """Chain Step 3: suggest 3 related follow-up questions anchored to what the student just asked and their 5Q gaps."""
     topic_label = active_topic or "this topic"
@@ -646,6 +647,7 @@ async def _generate_suggested_questions(
                 {
                     "assessment_summary": assessment_summary or "Student profile not provided.",
                     "active_topic": topic_label,
+                    "language": language or "English",
                     "chat_history": _format_chat_history_text(chat_history, max_turns=4) or "No prior messages.",
                     "query": query,
                     "answer_summary": (answer_text or "")[:650],
@@ -725,12 +727,19 @@ async def _prepare_rag_prompt(
         guard, assessment = await asyncio.gather(guard_task, assessment_task)
         guard_in = guard["input_tokens"]
         guard_out = guard["output_tokens"]
-        detected_lang = guard["language"] or language
-        requested_lang = guard["requested_language"] or "None"
+        def _normalize_lang(val: str | None) -> str:
+            cleaned = re.sub(r"[^a-zA-Z\s-]", "", str(val or "")).strip()
+            if not cleaned or cleaned.lower() in {"none", "auto"}:
+                return ""
+            return CONSTANT.SUPPORTED_LANGUAGE_MAP.get(cleaned.lower(), cleaned)
+
+        detected_lang = _normalize_lang(guard["language"]) or "English"
+        requested_lang = _normalize_lang(guard["requested_language"])
+        explicit_ui_lang = _normalize_lang(language)
         guard_reply = guard["response"].strip()
         resolved_course_id = assessment.get("course_id") if assessment else None
 
-        if detected_lang.strip().lower() in CONSTANT.UNIDENTIFIED_LANGUAGES:
+        if str(guard["language"] or "").strip().lower() in CONSTANT.UNIDENTIFIED_LANGUAGES:
             return {
                 "answer": CONSTANT.GIBBERISH_BLOCK_MESSAGE,
                 "sources": [],
@@ -740,35 +749,28 @@ async def _prepare_rag_prompt(
                 "guardrail_triggered": True,
             }
 
+        resolved_target = requested_lang or explicit_ui_lang or detected_lang
         if guard_reply.lower() != "none":
-            if (
-                detected_lang.strip().lower() in CONSTANT.ALLOWED_LANGUAGES
-                or requested_lang.strip().lower() in CONSTANT.ALLOWED_LANGUAGES
-            ):
+            if resolved_target.lower() in CONSTANT.ALLOWED_LANGUAGES:
                 answer_text = guard_reply
             else:
-                blocked_lang = requested_lang if requested_lang.lower() != "none" else detected_lang
-                answer_text = f"{CONSTANT.BLOCKED_LANGUAGE_MESSAGE} {blocked_lang}."
+                answer_text = f"{CONSTANT.BLOCKED_LANGUAGE_MESSAGE} {resolved_target}."
             return {
                 "answer": answer_text,
                 "sources": [],
                 "input_tokens": guard_in,
                 "output_tokens": guard_out,
-                "language": detected_lang,
+                "language": resolved_target,
                 "guardrail_triggered": True,
             }
 
-        if (
-            requested_lang.strip().lower() != "none"
-            and requested_lang.strip().lower() not in CONSTANT.ALLOWED_LANGUAGES
-        ) or detected_lang.strip().lower() not in CONSTANT.ALLOWED_LANGUAGES:
-            blocked_lang = requested_lang if requested_lang.lower() != "none" else detected_lang
+        if resolved_target.lower() not in CONSTANT.ALLOWED_LANGUAGES:
             return {
-                "answer": f"{CONSTANT.BLOCKED_LANGUAGE_MESSAGE} {blocked_lang}.",
+                "answer": f"{CONSTANT.BLOCKED_LANGUAGE_MESSAGE} {resolved_target}.",
                 "sources": [],
                 "input_tokens": guard_in,
                 "output_tokens": guard_out,
-                "language": detected_lang,
+                "language": resolved_target,
                 "guardrail_triggered": True,
             }
 
@@ -801,7 +803,7 @@ async def _prepare_rag_prompt(
             query_parts.append(student_context)
         combined_query = "\n\n".join(query_parts)
         retrieval_query = contextualized_query
-        target_language = requested_lang if requested_lang.lower() != "none" else detected_lang
+        target_language = resolved_target
 
         logger.info(f"Running hybrid search for query: {retrieval_query}")
 
@@ -977,6 +979,7 @@ async def generate_rag_response(
             active_topic=prepared.get("active_topic", ""),
             assessment_summary=prepared.get("assessment_summary", ""),
             chat_history=chat_history,
+            language=prepared.get("target_language") or language,
         )
 
         return {
@@ -1081,6 +1084,7 @@ async def stream_rag_response(
             active_topic=prepared.get("active_topic", ""),
             assessment_summary=prepared.get("assessment_summary", ""),
             chat_history=chat_history,
+            language=prepared.get("target_language") or language,
         )
 
         yield {

@@ -2,12 +2,11 @@ import logging
 import os
 import time
 
-import chromadb
-from chromadb.config import Settings as ChromaSettings
 from dotenv import load_dotenv
 from pymongo import MongoClient
 
 from . import constant as CONSTANT
+from .vector_store import get_vector_client
 
 load_dotenv()
 
@@ -17,7 +16,6 @@ _mongo_client: MongoClient | None = None
 _mongo_unavailable_until: float = 0.0
 _mongo_indexes_initialized: bool = False
 _MONGO_RETRY_COOLDOWN_SEC = 60.0
-_chroma_client = None
 
 
 def _ensure_mongo_indexes(db) -> None:
@@ -65,18 +63,5 @@ def mongodb_conn(collection_name: str | None = None, db_name: str | None = None)
         return None
 
 
-def get_chroma_client(persist_directory: str = CONSTANT.CHROMA_DIRS):
-    """Return cached ChromaDB client (Cloud when USE_CHROMA_CLOUD=true with credentials, else local persistent)."""
-    global _chroma_client
-    if _chroma_client is not None:
-        return _chroma_client
-    use_cloud = os.getenv("USE_CHROMA_CLOUD", "").strip().lower() in {"1", "true", "yes"}
-    api_key = os.getenv("CHROMA_API_KEY", "").strip()
-    tenant = os.getenv("TENANT", "").strip()
-    database = os.getenv("DATABASE", "").strip()
-    settings = ChromaSettings(anonymized_telemetry=False)
-    if use_cloud and api_key and tenant and database:
-        _chroma_client = chromadb.CloudClient(api_key=api_key, tenant=tenant, database=database, settings=settings)
-    else:
-        _chroma_client = chromadb.PersistentClient(path=persist_directory, settings=settings)
-    return _chroma_client
+# Backward-compatible alias pointing to Qdrant vector client
+get_chroma_client = get_vector_client
