@@ -19,7 +19,7 @@ class ChatRequest(BaseModel):
     subtopic: Optional[str] = Field(default=None, max_length=200, description="Selected subtopic title for scoped tutoring")
     course_slug: Optional[str] = Field(default=None, description="Active course slug for scoping retrieval")
     tutor_mode: Literal["qa", "explain", "example", "quiz"] = Field(default="qa", description="AI Tutor response style")
-    filters: Optional[Dict[str, Any]] = Field(default=None, description="Optional metadata filter for Chroma/BM25 retrieval")
+    filters: Optional[Dict[str, Any]] = Field(default=None, description="Optional metadata filter for Pinecone/BM25 retrieval")
     chat_history: Optional[List[ChatMessageTurn]] = Field(default=None, description="Recent conversation turns for multi-turn chaining")
 
 
@@ -92,7 +92,8 @@ class RoadmapGenerateRequest(BaseModel):
     course_slug: Optional[str] = Field(default=None, max_length=120)
     level: str = Field(default="Beginner to Intermediate")
     status: Literal["draft", "published"] = Field(default="published")
-    use_chroma_toc: bool = Field(default=True, description="Extract TOC metadata from ChromaDB to structure the roadmap")
+    use_chroma_toc: bool = Field(default=True, description="Legacy alias for use_vector_toc")
+    use_vector_toc: Optional[bool] = Field(default=None, description="Extract TOC metadata from Pinecone Cloud to structure the roadmap")
     fetch_youtube: bool = Field(default=True, description="Enrich nodes with YouTube videos when YOUTUBE_API_KEY is set")
 
 
@@ -111,3 +112,18 @@ class NodeProgressUpdate(BaseModel):
     node_id: str = Field(..., min_length=1, max_length=120)
     subtopic_id: Optional[str] = Field(default=None, max_length=160)
     status: Literal["pending", "in_progress", "completed", "skipped"]
+
+
+class AdminNodePatch(BaseModel):
+    id: str = Field(..., min_length=1, max_length=120)
+    title: Optional[str] = Field(default=None, min_length=1, max_length=200)
+    category: Optional[str] = Field(default=None, max_length=120)
+    description: Optional[str] = Field(default=None, max_length=1000)
+    youtube_url: Optional[str] = Field(default=None, max_length=500)
+
+
+class RoadmapAdminUpdateRequest(BaseModel):
+    title: Optional[str] = Field(default=None, min_length=2, max_length=200)
+    level: Optional[str] = Field(default=None, max_length=120)
+    status: Optional[Literal["draft", "published"]] = Field(default=None)
+    nodes: Optional[List[AdminNodePatch]] = Field(default=None)

@@ -6,10 +6,10 @@ pydantic==2.14.0
 python-dotenv==1.2.4
 requests==2.34.2
 
-# Databases (MongoDB Atlas + Local ChromaDB)
+# Databases (MongoDB Atlas + Pinecone Cloud)
 pymongo==4.20.2
 dnspython==2.9.2
-chromadb==1.5.9
+pinecone==11.1.0
 
 # LLM, Retrieval & Roadmap Graph
 groq==0.37.1

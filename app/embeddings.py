@@ -132,8 +132,7 @@ class JinaEmbeddings:
         return _normalize_vectors(arr)[0]
 
 # ---------------------------------------------------------------------------
-# Commented Out Alternative: Google Gemini Embeddings (Requires linked billing)
-# Model: models/gemini-embedding-001 (outputDimensionality=384)
+# Commented Out Alternative: Google Gemini Embeddings
 # ---------------------------------------------------------------------------
 # _GEMINI_EMBED_URL = "https://generativelanguage.googleapis.com/v1beta/{model}:embedContent"
 # _GEMINI_BATCH_EMBED_URL = "https://generativelanguage.googleapis.com/v1beta/{model}:batchEmbedContents"

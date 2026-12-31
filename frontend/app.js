@@ -107,6 +107,19 @@
     generateAllRoadmapsBtn: document.getElementById("generateAllRoadmapsBtn"),
     deleteCollectionBtn: document.getElementById("deleteCollectionBtn"),
     kbStatus: document.getElementById("kbStatus"),
+    adminCoursesSection: document.getElementById("adminCoursesSection"),
+    refreshAdminCoursesBtn: document.getElementById("refreshAdminCoursesBtn"),
+    adminCoursesSearch: document.getElementById("adminCoursesSearch"),
+    adminCourseList: document.getElementById("adminCourseList"),
+    adminManageStatus: document.getElementById("adminManageStatus"),
+    adminRoadmapEditor: document.getElementById("adminRoadmapEditor"),
+    editRmHeading: document.getElementById("editRmHeading"),
+    cancelAdminRoadmapBtn: document.getElementById("cancelAdminRoadmapBtn"),
+    editRmTitle: document.getElementById("editRmTitle"),
+    editRmLevel: document.getElementById("editRmLevel"),
+    editRmStatus: document.getElementById("editRmStatus"),
+    editRmNodesBox: document.getElementById("editRmNodesBox"),
+    saveAdminRoadmapBtn: document.getElementById("saveAdminRoadmapBtn"),
     apiBaseInput: document.getElementById("apiBaseInput"),
     userIdInput: document.getElementById("userIdInput"),
     lmsNameInput: document.getElementById("lmsNameInput"),
@@ -117,7 +130,6 @@
     loginModalCard: document.querySelector("#onboardingModal .modal-card"),
     modalStepper: document.getElementById("modalStepper"),
     loginStep: document.getElementById("loginStep"),
-    loginRoleToggle: document.getElementById("loginRoleToggle"),
     courseQuestionStep: document.getElementById("courseQuestionStep"),
     loginForm: document.getElementById("loginForm"),
     loginBadge: document.getElementById("loginBadge"),
@@ -222,6 +234,10 @@
     isAdmin: false,
     loginRole: isAdminRoute ? "admin" : "student",
     hasEnteredHub: false,
+    adminCourses: [],
+    adminConfirmCourseSlug: "",
+    adminConfirmRoadmapId: "",
+    adminEditingRoadmapId: "",
   };
 
   function getAuthToken() {
@@ -934,6 +950,8 @@
   function renderRoadmap() {
     const rm = state.roadmap;
     if (!rm) {
+      state.activeNodeId = null;
+      state.activeSubtopicId = null;
       els.chatTitle.textContent = "Learning Hub";
       els.courseSubtitle.textContent = "Click Switch Course to choose what you want to learn";
       els.courseOverview.textContent = "";
@@ -949,6 +967,24 @@
         els.weakTopicChips.hidden = true;
         els.weakTopicChips.innerHTML = "";
       }
+      if (els.activeNodeCategory) els.activeNodeCategory.textContent = "Course";
+      if (els.activeNodeTitle) els.activeNodeTitle.textContent = "Select a course";
+      if (els.activeNodeDesc) els.activeNodeDesc.textContent = "Choose or open a roadmap to view lesson videos and notes.";
+      if (els.activeSubtopicPill) {
+        els.activeSubtopicPill.hidden = true;
+        els.activeSubtopicPill.textContent = "";
+      }
+      if (els.lessonSubtopicsBox) els.lessonSubtopicsBox.hidden = true;
+      if (els.lessonSubtopicsGrid) els.lessonSubtopicsGrid.innerHTML = "";
+      if (els.videoStage) els.videoStage.innerHTML = '<div class="video-placeholder">No active roadmap selected.</div>';
+      if (els.groundedSummaryBox) els.groundedSummaryBox.hidden = true;
+      if (els.groundedSummaryText) els.groundedSummaryText.textContent = "";
+      if (els.videoLinksSection) els.videoLinksSection.hidden = true;
+      if (els.videoLinksBox) els.videoLinksBox.innerHTML = "";
+      if (els.s3ResourcesSection) els.s3ResourcesSection.hidden = true;
+      if (els.s3ResourcesBox) els.s3ResourcesBox.innerHTML = "";
+      if (els.noResourcesMsg) els.noResourcesMsg.hidden = false;
+      refreshTutorScopeLabel(null, null);
       return;
     }
 
@@ -1651,7 +1687,7 @@
   }
 
   function syncAdminUi() {
-    const showAdminControls = Boolean(state.isAdmin);
+    const showAdminControls = Boolean(state.isAdmin && isAdminRoute);
     els.openKbDrawerBtn.hidden = !showAdminControls;
     if (!showAdminControls) {
       els.kbDrawer.hidden = true;
@@ -1684,16 +1720,9 @@
     return getAuthHeaders(extra);
   }
 
-  function configureLoginStepForRole(targetRole = state.loginRole) {
-    const resolvedRole = targetRole === "admin" ? "admin" : "student";
+  function configureLoginStepForRole() {
+    const resolvedRole = isAdminRoute ? "admin" : "student";
     state.loginRole = resolvedRole;
-    if (els.loginRoleToggle) {
-      els.loginRoleToggle.querySelectorAll(".role-pill").forEach((btn) => {
-        const active = btn.dataset.loginRole === resolvedRole;
-        btn.classList.toggle("active", active);
-        btn.setAttribute("aria-selected", String(active));
-      });
-    }
     els.adminKeyRow.hidden = false;
     if (resolvedRole === "admin") {
       els.loginBadge.textContent = "Admin Access";
@@ -1752,7 +1781,7 @@
     if (showCourseStepOnly && !state.pendingAssessment) {
       els.learningGoalInput.value = "";
     }
-    configureLoginStepForRole(isAdminRoute ? "admin" : state.loginRole);
+    configureLoginStepForRole();
     if (showCourseStepOnly) {
       renderCourseSuggestions(els.courseSearchInput.value);
       loadSuggestions();
@@ -1849,6 +1878,11 @@
       exitToAuthGate(false, "Admin sign-in is required on /admin.");
       return;
     }
+    if (!isAdminRoute && data.is_admin) {
+      clearAuthToken();
+      exitToAuthGate(false);
+      return;
+    }
 
     state.settings.userId = cleanUid;
     if (data.name) {
@@ -1871,6 +1905,7 @@
         await loadRoadmapById(data.profile.active_roadmap_id);
       }
       enterLearningHubUi();
+      loadAdminCourses();
       if (!data.profile || !data.profile.active_roadmap_id) {
         els.kbDrawer.hidden = false;
       }
@@ -2393,6 +2428,7 @@
   els.openKbDrawerBtn.addEventListener("click", () => {
     if (!isAdminRoute || !state.isAdmin) return;
     els.kbDrawer.hidden = false;
+    loadAdminCourses();
   });
   els.userBadge.addEventListener("click", () => openOnboardingModal(false));
   els.closeLoginBtn.addEventListener("click", () => {
@@ -2700,19 +2736,9 @@
     renderRoadmap();
   });
 
-  if (els.loginRoleToggle) {
-    els.loginRoleToggle.querySelectorAll(".role-pill").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        configureLoginStepForRole(btn.dataset.loginRole || "student");
-        els.loginStatus.textContent = "";
-        els.loginStatus.className = "kb-status";
-      });
-    });
-  }
-
   els.loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const role = state.loginRole === "admin" ? "admin" : "student";
+    const role = isAdminRoute ? "admin" : "student";
     await performLogin(
       els.loginUserId.value,
       els.loginUserName.value,
@@ -2887,7 +2913,7 @@
   // Extract S3 files -> POST /extract-file
   els.extractBtn.addEventListener("click", async () => {
     els.extractBtn.disabled = true;
-    setKbStatus("Extracting & indexing S3 files into ChromaDB...");
+    setKbStatus("Extracting & indexing S3 files into Pinecone Cloud...");
     try {
       const courseName = els.uploadCourseName.value.trim();
       const qs = courseName ? `?course_name=${encodeURIComponent(courseName)}` : "";
@@ -2898,6 +2924,7 @@
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
       await loadSuggestions();
+      await loadAdminCourses();
       setKbStatus(data.message || "Indexed successfully.", "ok");
     } catch (err) {
       setKbStatus(`Extraction failed: ${err.message}`, "err");
@@ -2920,13 +2947,14 @@
       const res = await authFetch(`${getApiBase()}/roadmap/generate`, {
         method: "POST",
         headers: getAdminHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify({ course_title: courseName, use_chroma_toc: true, fetch_youtube: true }),
+        body: JSON.stringify({ course_title: courseName, use_vector_toc: true, fetch_youtube: true }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
       if (data.roadmap && data.roadmap.roadmap_id) {
         await loadRoadmapById(data.roadmap.roadmap_id);
         await loadSuggestions();
+        await loadAdminCourses();
       }
       setKbStatus(`Generated roadmap: ${courseName}`, "ok");
     } catch (err) {
@@ -2949,6 +2977,7 @@
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
       await loadSuggestions();
+      await loadAdminCourses();
       setKbStatus(`Batch complete: ${data.generated_count || 0} generated, ${data.skipped_count || 0} skipped.`, "ok");
     } catch (err) {
       setKbStatus(`Batch generation failed: ${err.message}`, "err");
@@ -2982,6 +3011,8 @@
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+      await loadSuggestions();
+      await loadAdminCourses();
       setKbStatus(data.message || "Collection deleted.", "ok");
     } catch (err) {
       setKbStatus(`Delete failed: ${err.message}`, "err");
@@ -2989,6 +3020,406 @@
       els.deleteCollectionBtn.disabled = false;
     }
   });
+
+  // =========================================================================
+  // ADMIN: MANAGE COURSES & ROADMAPS
+  // =========================================================================
+  function extractApiError(data, status) {
+    if (!data || !data.detail) return `HTTP ${status}`;
+    if (Array.isArray(data.detail)) {
+      return data.detail
+        .map((err) => err.msg || err.message || JSON.stringify(err))
+        .join("; ");
+    }
+    if (typeof data.detail === "string") return data.detail;
+    return JSON.stringify(data.detail);
+  }
+
+  function setAdminManageStatus(text, kind = "") {
+    if (!els.adminManageStatus) return;
+    els.adminManageStatus.textContent = text;
+    els.adminManageStatus.className = `kb-status ${kind}`.trim();
+  }
+
+  function closeAdminRoadmapEditor() {
+    state.adminEditingRoadmapId = "";
+    if (els.adminRoadmapEditor) {
+      els.adminRoadmapEditor.hidden = true;
+    }
+    if (els.editRmNodesBox) {
+      els.editRmNodesBox.innerHTML = "";
+    }
+  }
+
+  async function loadAdminCourses() {
+    if (!isAdminRoute || !state.isAdmin || !els.adminCourseList) return;
+    try {
+      const res = await authFetch(`${getApiBase()}/admin/courses`, {
+        headers: getAdminHeaders(),
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      state.adminCourses = data.courses || [];
+      renderAdminCourses();
+    } catch {
+      // Ignore transient network errors when drawer is closed
+    }
+  }
+
+  function renderAdminCourses() {
+    if (!els.adminCourseList) return;
+    const filter = ((els.adminCoursesSearch && els.adminCoursesSearch.value) || "").trim().toLowerCase();
+    const rows = (state.adminCourses || []).filter((item) => {
+      if (!filter) return true;
+      return `${item.course_name || ""} ${item.course_slug || ""} ${item.roadmap_id || ""}`
+        .toLowerCase()
+        .includes(filter);
+    });
+
+    if (!rows.length) {
+      els.adminCourseList.innerHTML = `<div class="admin-course-empty">${
+        filter ? "No matching courses found." : "No courses or roadmaps available yet."
+      }</div>`;
+      return;
+    }
+
+    els.adminCourseList.innerHTML = "";
+    rows.forEach((item) => {
+      const card = document.createElement("div");
+      card.className = "admin-course-card";
+      card.dataset.courseSlug = item.course_slug || "";
+      if (item.roadmap_id) card.dataset.roadmapId = item.roadmap_id;
+
+      const cardKey = item.roadmap_id || item.course_slug;
+      const statusKey = item.status || (item.has_roadmap ? "published" : "kb_only");
+      const statusLabel = statusKey === "published" ? "Published" : statusKey === "draft" ? "Draft" : "KB Only";
+      const metaBits = [
+        item.level || "Beginner",
+        item.has_roadmap ? `${item.node_count || 0} nodes` : "No roadmap yet",
+      ];
+      if ((item.documents || []).length) {
+        metaBits.push(`${item.documents.length} file${item.documents.length === 1 ? "" : "s"}`);
+      }
+
+      const nextStatus = statusKey === "published" ? "draft" : "published";
+      const toggleLabel = statusKey === "published" ? "Set Draft" : "Publish";
+
+      card.innerHTML = `
+        <div class="admin-course-card-top">
+          <div>
+            <h4 class="admin-course-name">${escapeHtml(item.course_name || item.course_slug)}</h4>
+            <div class="admin-course-meta">${escapeHtml(metaBits.join(" · "))}</div>
+          </div>
+          <span class="admin-status-badge is-${escapeHtml(statusKey)}">${escapeHtml(statusLabel)}</span>
+        </div>
+        <div class="admin-course-actions"></div>
+      `;
+
+      const actionsEl = card.querySelector(".admin-course-actions");
+
+      const addBtn = (label, cls, onClick, actionName) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `btn ${cls}`;
+        b.textContent = label;
+        b.dataset.adminAction = actionName;
+        b.addEventListener("click", onClick);
+        actionsEl.appendChild(b);
+        return b;
+      };
+
+      if (item.has_roadmap && item.roadmap_id) {
+        addBtn("Open", "btn-secondary", async () => {
+          await loadRoadmapById(item.roadmap_id);
+          enterLearningHubUi();
+          setAdminManageStatus(`Opened ${item.course_name}.`, "ok");
+        }, "open");
+
+        addBtn(toggleLabel, "btn-secondary", async () => {
+          setAdminManageStatus(`Updating visibility for ${item.course_name}...`);
+          try {
+            const res = await authFetch(`${getApiBase()}/roadmap/${encodeURIComponent(item.roadmap_id)}/status`, {
+              method: "PATCH",
+              headers: getAdminHeaders({ "Content-Type": "application/json" }),
+              body: JSON.stringify({ status: nextStatus }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(extractApiError(data, res.status));
+            setAdminManageStatus(`${item.course_name} is now ${nextStatus}.`, "ok");
+            await Promise.all([loadSuggestions(), loadAdminCourses()]);
+          } catch (err) {
+            setAdminManageStatus(`Status update failed: ${err.message}`, "err");
+          }
+        }, "toggle-status");
+
+        addBtn("Edit Roadmap", "btn-secondary", () => openAdminRoadmapEditor(item.roadmap_id), "edit");
+
+        addBtn("Regenerate", "btn-secondary", async () => {
+          setAdminManageStatus(`Regenerating roadmap for ${item.course_name}...`);
+          try {
+            const res = await authFetch(`${getApiBase()}/roadmap/generate`, {
+              method: "POST",
+              headers: getAdminHeaders({ "Content-Type": "application/json" }),
+              body: JSON.stringify({
+                course_title: item.course_name,
+                roadmap_id: item.roadmap_id,
+                use_vector_toc: true,
+                fetch_youtube: true,
+                status: statusKey === "draft" ? "draft" : "published",
+              }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(extractApiError(data, res.status));
+            if (state.roadmap && state.roadmap.roadmap_id === item.roadmap_id) {
+              await loadRoadmapById(item.roadmap_id);
+            }
+            setAdminManageStatus(`Regenerated ${item.course_name}.`, "ok");
+            await Promise.all([loadSuggestions(), loadAdminCourses()]);
+          } catch (err) {
+            setAdminManageStatus(`Regenerate failed: ${err.message}`, "err");
+          }
+        }, "regenerate");
+
+        addBtn("Delete Roadmap", "btn-ghost", () => {
+          state.adminConfirmCourseSlug = "";
+          state.adminConfirmRoadmapId = state.adminConfirmRoadmapId === item.roadmap_id ? "" : item.roadmap_id;
+          renderAdminCourses();
+        }, "ask-delete-roadmap");
+      } else {
+        addBtn("Generate Roadmap", "btn-secondary", async () => {
+          setAdminManageStatus(`Generating roadmap for ${item.course_name}...`);
+          try {
+            const res = await authFetch(`${getApiBase()}/roadmap/generate`, {
+              method: "POST",
+              headers: getAdminHeaders({ "Content-Type": "application/json" }),
+              body: JSON.stringify({
+                course_title: item.course_name,
+                use_vector_toc: true,
+                fetch_youtube: true,
+                status: "published",
+              }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(extractApiError(data, res.status));
+            setAdminManageStatus(`Generated roadmap for ${item.course_name}.`, "ok");
+            await Promise.all([loadSuggestions(), loadAdminCourses()]);
+          } catch (err) {
+            setAdminManageStatus(`Generate failed: ${err.message}`, "err");
+          }
+        }, "generate-missing");
+      }
+
+      addBtn("Remove Course", "btn-danger", () => {
+        state.adminConfirmRoadmapId = "";
+        state.adminConfirmCourseSlug = state.adminConfirmCourseSlug === cardKey ? "" : cardKey;
+        renderAdminCourses();
+      }, "ask-remove-course");
+
+      if (item.has_roadmap && state.adminConfirmRoadmapId === item.roadmap_id) {
+        const box = document.createElement("div");
+        box.className = "admin-delete-confirm";
+        box.innerHTML = `
+          <div>Delete the roadmap for <strong>${escapeHtml(item.course_name)}</strong>? (KB documents remain intact.)</div>
+          <div class="admin-delete-confirm-btns">
+            <button type="button" class="btn btn-danger btn-xs" data-confirm-rm="yes">Confirm Delete Roadmap</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-confirm-rm="no">Cancel</button>
+          </div>
+        `;
+        box.querySelector('[data-confirm-rm="no"]').addEventListener("click", () => {
+          state.adminConfirmRoadmapId = "";
+          renderAdminCourses();
+        });
+        box.querySelector('[data-confirm-rm="yes"]').addEventListener("click", async () => {
+          state.adminConfirmRoadmapId = "";
+          setAdminManageStatus(`Deleting roadmap ${item.course_name}...`);
+          try {
+            const res = await authFetch(`${getApiBase()}/roadmap/${encodeURIComponent(item.roadmap_id)}`, {
+              method: "DELETE",
+              headers: getAdminHeaders(),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(extractApiError(data, res.status));
+            if (state.adminEditingRoadmapId === item.roadmap_id) {
+              closeAdminRoadmapEditor();
+            }
+            if (state.roadmap && state.roadmap.roadmap_id === item.roadmap_id) {
+              state.roadmap = null;
+              renderRoadmap();
+            }
+            setAdminManageStatus(`Deleted roadmap for ${item.course_name}.`, "ok");
+            await Promise.all([loadSuggestions(), loadAdminCourses()]);
+          } catch (err) {
+            setAdminManageStatus(`Delete roadmap failed: ${err.message}`, "err");
+          }
+        });
+        card.appendChild(box);
+      }
+
+      if (state.adminConfirmCourseSlug === cardKey) {
+        const box = document.createElement("div");
+        box.className = "admin-delete-confirm";
+        box.innerHTML = `
+          <div>Permanently remove <strong>${escapeHtml(item.course_name)}</strong> from course catalog and roadmaps?</div>
+          <label><input type="checkbox" class="confirm-del-vectors" checked /> Also delete Pinecone vectors for this course</label>
+          <label><input type="checkbox" class="confirm-del-s3" /> Also delete uploaded S3 source files</label>
+          <div class="admin-delete-confirm-btns">
+            <button type="button" class="btn btn-danger btn-xs" data-confirm-course="yes">Confirm Remove Course</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-confirm-course="no">Cancel</button>
+          </div>
+        `;
+        box.querySelector('[data-confirm-course="no"]').addEventListener("click", () => {
+          state.adminConfirmCourseSlug = "";
+          renderAdminCourses();
+        });
+        box.querySelector('[data-confirm-course="yes"]').addEventListener("click", async () => {
+          const delVec = box.querySelector(".confirm-del-vectors").checked;
+          const delS3 = box.querySelector(".confirm-del-s3").checked;
+          state.adminConfirmCourseSlug = "";
+          setAdminManageStatus(`Removing ${item.course_name}...`);
+          try {
+            const url = `${getApiBase()}/admin/courses/${encodeURIComponent(item.course_slug)}?delete_vectors=${delVec}&delete_s3=${delS3}`;
+            const res = await authFetch(url, {
+              method: "DELETE",
+              headers: getAdminHeaders(),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(extractApiError(data, res.status));
+            if (state.adminEditingRoadmapId === item.roadmap_id) {
+              closeAdminRoadmapEditor();
+            }
+            if (state.roadmap && (state.roadmap.roadmap_id === item.roadmap_id || state.roadmap.course_slug === item.course_slug)) {
+              state.roadmap = null;
+              renderRoadmap();
+            }
+            setAdminManageStatus(`Removed ${item.course_name} (roadmaps: ${(data.removed_roadmaps || []).length}).`, "ok");
+            await Promise.all([loadSuggestions(), loadAdminCourses()]);
+          } catch (err) {
+            setAdminManageStatus(`Remove course failed: ${err.message}`, "err");
+          }
+        });
+        card.appendChild(box);
+      }
+
+      els.adminCourseList.appendChild(card);
+    });
+  }
+
+  async function openAdminRoadmapEditor(roadmapId) {
+    if (!roadmapId || !els.adminRoadmapEditor) return;
+    setAdminManageStatus("Loading roadmap nodes...");
+    try {
+      const res = await authFetch(`${getApiBase()}/roadmap/${encodeURIComponent(roadmapId)}`, {
+        headers: getAdminHeaders(),
+      });
+      const rm = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(rm.detail || `HTTP ${res.status}`);
+
+      state.adminEditingRoadmapId = roadmapId;
+      els.editRmHeading.textContent = `Edit: ${rm.title || roadmapId}`;
+      els.editRmTitle.value = rm.title || "";
+      els.editRmLevel.value = (rm.course_details && rm.course_details.level) || "Beginner";
+      els.editRmStatus.value = rm.status === "draft" ? "draft" : "published";
+      els.editRmNodesBox.innerHTML = "";
+
+      (rm.nodes || []).forEach((node, idx) => {
+        const firstVideo = (node.youtube_videos || [])[0] || {};
+        const row = document.createElement("div");
+        row.className = "admin-node-row";
+        row.dataset.nodeId = node.id || "";
+        row.innerHTML = `
+          <div class="admin-node-row-label">Module ${idx + 1} (${escapeHtml(node.id || "")})</div>
+          <div class="admin-node-row-grid">
+            <input type="text" class="kb-input edit-node-title" placeholder="Module title" required value="${escapeHtml(node.title || "")}" />
+            <input type="text" class="kb-input edit-node-cat" placeholder="Category" value="${escapeHtml(node.category || "")}" />
+          </div>
+          <input type="text" class="kb-input edit-node-yt" placeholder="YouTube URL (optional)" value="${escapeHtml(firstVideo.url || "")}" />
+          <input type="text" class="kb-input edit-node-desc" placeholder="Short description" value="${escapeHtml(node.description || "")}" />
+        `;
+        els.editRmNodesBox.appendChild(row);
+      });
+
+      els.adminRoadmapEditor.hidden = false;
+      els.adminRoadmapEditor.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      setAdminManageStatus("", "");
+    } catch (err) {
+      setAdminManageStatus(`Failed to open editor: ${err.message}`, "err");
+    }
+  }
+
+  if (els.refreshAdminCoursesBtn) {
+    els.refreshAdminCoursesBtn.addEventListener("click", () => loadAdminCourses());
+  }
+  if (els.adminCoursesSearch) {
+    els.adminCoursesSearch.addEventListener("input", () => renderAdminCourses());
+  }
+  if (els.cancelAdminRoadmapBtn) {
+    els.cancelAdminRoadmapBtn.addEventListener("click", () => closeAdminRoadmapEditor());
+  }
+  if (els.adminRoadmapEditor) {
+    els.adminRoadmapEditor.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const roadmapId = state.adminEditingRoadmapId;
+      if (!roadmapId) return;
+      const cleanTitle = els.editRmTitle.value.trim();
+      if (cleanTitle.length < 2) {
+        setAdminManageStatus("Course title must be at least 2 characters.", "err");
+        els.editRmTitle.focus();
+        return;
+      }
+      const nodes = [];
+      let invalidNodeTitle = false;
+      els.editRmNodesBox.querySelectorAll(".admin-node-row").forEach((row) => {
+        const nodeTitle = row.querySelector(".edit-node-title").value.trim();
+        if (!nodeTitle) {
+          invalidNodeTitle = true;
+          return;
+        }
+        let ytUrl = row.querySelector(".edit-node-yt").value.trim();
+        if (ytUrl && !/^https?:\/\//i.test(ytUrl)) {
+          ytUrl = `https://${ytUrl}`;
+        }
+        nodes.push({
+          id: row.dataset.nodeId,
+          title: nodeTitle,
+          category: row.querySelector(".edit-node-cat").value.trim(),
+          youtube_url: ytUrl,
+          description: row.querySelector(".edit-node-desc").value.trim(),
+        });
+      });
+      if (invalidNodeTitle) {
+        setAdminManageStatus("Each module node must have a title.", "err");
+        return;
+      }
+
+      els.saveAdminRoadmapBtn.disabled = true;
+      setAdminManageStatus("Saving roadmap edits...");
+      try {
+        const res = await authFetch(`${getApiBase()}/admin/roadmaps/${encodeURIComponent(roadmapId)}`, {
+          method: "PATCH",
+          headers: getAdminHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({
+            title: cleanTitle,
+            level: els.editRmLevel.value.trim(),
+            status: els.editRmStatus.value,
+            nodes,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(extractApiError(data, res.status));
+        if (state.roadmap && state.roadmap.roadmap_id === roadmapId) {
+          await loadRoadmapById(roadmapId);
+        }
+        await loadSuggestions();
+        await loadAdminCourses();
+        closeAdminRoadmapEditor();
+        setAdminManageStatus("Roadmap changes saved.", "ok");
+      } catch (err) {
+        setAdminManageStatus(`Save failed: ${err.message}`, "err");
+      } finally {
+        els.saveAdminRoadmapBtn.disabled = false;
+      }
+    });
+  }
 
   // Settings binding
   els.apiBaseInput.value = state.settings.apiBase;

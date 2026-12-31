@@ -63,5 +63,5 @@ def mongodb_conn(collection_name: str | None = None, db_name: str | None = None)
         return None
 
 
-# Backward-compatible alias pointing to Qdrant vector client
+# Vector store client backed by Pinecone Cloud
 get_chroma_client = get_vector_client

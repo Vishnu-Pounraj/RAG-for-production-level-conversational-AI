@@ -16,6 +16,7 @@ USER_PROFILES_COLLECTION = "user_profiles"
 ROADMAPS_COLLECTION = "roadmaps"
 ROADMAP_PROGRESS_COLLECTION = "roadmap_progress"
 COURSE_CATALOG_COLLECTION = "course_catalog"
+ADMIN_STATE_COLLECTION = "admin_state"
 LOCAL_STORE_PATH = "./data/learning_store.json"
 ROADMAPS_DIR = "./data/roadmaps"
 
@@ -44,17 +45,19 @@ GIBBERISH_BLOCK_MESSAGE = "I couldn't understand your message. Please rephrase y
 BLOCKED_LANGUAGE_MESSAGE = "Sorry, I am currently unable to assist in"
 TOKEN_LIMIT_MESSAGE = "Your message is too long. Please shorten your question and try again."
 
-# Vector DB (Local Persistent ChromaDB)
-CHROMA_DIRS = "./chroma_db"
-VECTOR_COLLECTION = "vk_collection_v0"
-CHROMA_TENANT = "my_rag_tenant"
-CHROMA_DB = "my_rag_db"
-CHROMA_COLLECTIONS = VECTOR_COLLECTION
+# Vector DB (Pinecone Cloud Serverless)
+PINECONE_INDEX_NAME = "vi_name"
+PINECONE_NAMESPACE = "vi-collection-v01"
+PINECONE_CLOUD = "aws"
+PINECONE_REGION = "us-east-1"
+PINECONE_METRIC = "cosine"
+EMBEDDING_DIM = 1024
+VECTOR_COLLECTION = PINECONE_NAMESPACE
 
 
 # web scrapping 
 
-TITLE_TAGS = ["title", "h1", "h2", "h3"]
-MAIN_CONTENT = ["main", "article","body","section","p", "div", "ul", "ol", "li"]
-LINK_TAGS=["a"]
-DECOMPOSE_TAGS=["script","style","nav","footer","header","aside","noscript","iframe"]
+# TITLE_TAGS = ["title", "h1", "h2", "h3"]
+# MAIN_CONTENT = ["main", "article","body","section","p", "div", "ul", "ol", "li"]
+# LINK_TAGS=["a"]
+# DECOMPOSE_TAGS=["script","style","nav","footer","header","aside","noscript","iframe"]

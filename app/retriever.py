@@ -23,11 +23,11 @@ _STOPWORDS = {
 
 
 class HybridRetrieval:
-    def __init__(self, collection_name: str = CONSTANT.CHROMA_COLLECTIONS, model_name: str = "all-MiniLM-L6-v2", reranker_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"):
-        """Initializes dense embeddings, ChromaDB, BM25 index, and CrossEncoder reranker."""
+    def __init__(self, collection_name: str = CONSTANT.VECTOR_COLLECTION, model_name: str = "all-MiniLM-L6-v2", reranker_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"):
+        """Initializes dense embeddings, Pinecone Cloud vector store, BM25 index, and optional CrossEncoder reranker."""
         logger.info(f"Loading QueryEmbedding: {model_name}...")
         self.embedding = self._load_embeddings(model_name)
-        logger.info("Connecting to Local ChromaDB...")
+        logger.info("Connecting to Pinecone Cloud vector store...")
         self.collection_name = collection_name
         self.client = get_vector_client()
         self.collection = self.client.get_or_create_collection(name=self.collection_name)
@@ -36,7 +36,10 @@ class HybridRetrieval:
         self.corpus_ids = []
         self.corpus_metadatas = []
         self.bm25_index = None
-        self._bm25_search_index()
+        try:
+            self._bm25_search_index()
+        except Exception as exc:
+            logger.warning(f"Initial Pinecone BM25 index sync skipped ({exc}); continuing without local BM25 cache.")
 
         self.reranker = self._load_reranker(reranker_model)
 
@@ -100,7 +103,7 @@ class HybridRetrieval:
         return True
 
     def _bm25_search_index(self):
-        """Sync ChromaDB documents and metadata into in-memory BM25."""
+        """Sync Pinecone Cloud documents and metadata into in-memory BM25."""
         total_count = self.collection.count()
         if total_count <= 0:
             self.corpus_texts = []
@@ -129,34 +132,52 @@ class HybridRetrieval:
         self._bm25_search_index()
 
     def add_documents(self, documents: list[str], ids: list[str], metadatas: list[dict] = None):
-        """Adds documents to both ChromaDB and the BM25 index."""
-        doc_embeddings = self.embedding.embed_documents(documents)
+        """Adds documents to both Pinecone Cloud and the BM25 index."""
+        use_integrated = False
+        try:
+            use_integrated = bool(getattr(self.collection, "uses_integrated_embed", False))
+        except Exception:
+            use_integrated = False
+        doc_embeddings = None if use_integrated else self.embedding.embed_documents(documents)
         self.collection.add(documents=documents, embeddings=doc_embeddings, ids=ids, metadatas=metadatas)
         self._bm25_search_index()
 
     def search_dense(self, query: str, top_k: int = 6, filters: dict = None) -> list[dict]:
-        """Runs semantic vector search."""
-        total_count = self.collection.count()
+        """Runs semantic vector search against Pinecone Cloud."""
+        try:
+            total_count = self.collection.count()
+            use_integrated = bool(getattr(self.collection, "uses_integrated_embed", False))
+        except Exception as exc:
+            logger.warning(f"Pinecone vector store unavailable ({exc}); skipping dense search.")
+            return []
         if total_count <= 0 or top_k <= 0:
             return []
 
-        try:
-            query_embedding = self.embedding.embed_query(query)
-        except Exception as exc:
-            logger.warning(f"Dense embedding unavailable ({exc}); falling back to BM25 sparse search.")
-            return []
+        query_embedding = None
+        if not use_integrated:
+            try:
+                query_embedding = self.embedding.embed_query(query)
+            except Exception as exc:
+                logger.warning(f"Dense embedding unavailable ({exc}); falling back to BM25 sparse search.")
+                return []
         query_kwargs = {
-            "query_embeddings": [query_embedding],
             "n_results": min(top_k, total_count),
+            "query_text": query,
         }
+        if query_embedding is not None:
+            query_kwargs["query_embeddings"] = [query_embedding]
         if filters:
-            # ChromaDB requires $and wrapper when filtering by more than one metadata key
+            # Wrap multi-key filters with $and for consistent vector-store filtering
             if len(filters) > 1 and not any(k.startswith("$") for k in filters):
                 query_kwargs["where"] = {"$and": [{k: v} for k, v in filters.items()]}
             else:
                 query_kwargs["where"] = filters
 
-        results = self.collection.query(**query_kwargs)
+        try:
+            results = self.collection.query(**query_kwargs)
+        except Exception as exc:
+            logger.warning(f"Pinecone dense query failed ({exc}); falling back to BM25 sparse search.")
+            return []
 
         dense_result = []
         if results.get("ids") and results["ids"][0]:

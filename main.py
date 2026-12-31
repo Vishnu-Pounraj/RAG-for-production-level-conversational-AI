@@ -26,6 +26,7 @@ from app.models import (
     LoginRequest,
     NodeProgressUpdate,
     OnboardingRequest,
+    RoadmapAdminUpdateRequest,
     RoadmapGenerateRequest,
     RoadmapStatusUpdate,
     VoiceSpeakRequest,
@@ -33,7 +34,8 @@ from app.models import (
 from app.scripts import pdf_scrape as PDF_SCRAPE
 try:
     from app.scripts import web_scrape as WEB_SCRAPE
-except ImportError:
+except Exception as _web_scrape_exc:
+    logging.getLogger(__name__).warning("Optional web_scrape disabled: %s", _web_scrape_exc)
     WEB_SCRAPE = None
 from app.views import (
     generate_history_title,
@@ -182,7 +184,7 @@ async def extract_file(
     logger.info("Getting s3 path for the files: %s", s3_folder_path)
     extractor = PDF_SCRAPE.PDFExtractor(s3_folder_path, course_name=course_name)
     logger.info("Extracting files in s3")
-    collection = extractor.store_to_chroma()
+    collection = extractor.store_to_pinecone()
     if collection is None:
       raise HTTPException(
           status_code=status.HTTP_404_NOT_FOUND,
@@ -201,7 +203,7 @@ async def extract_file(
     logger.info("PDFExtractor completed successfully.")
     return {
         "status": "success",
-        "message": "Data extracted and stored to Chroma successfully.",
+        "message": "Data extracted and stored to Pinecone Cloud successfully.",
         "courses_indexed": catalog_entries,
         "roadmaps_generated": generated_summary,
     }
@@ -218,7 +220,7 @@ async def upload_website_scrape(
     course_name: str | None = Query(default=None),
     max_pages: int = Query(default=20, ge=1, le=50),
 ):
-  """Crawl website documentation pages for a course, index into ChromaDB, and register in course_catalog."""
+  """Crawl website documentation pages for a course, index into Pinecone Cloud, and register in course_catalog."""
   if WEB_SCRAPE is None:
     raise HTTPException(
         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -577,7 +579,7 @@ async def auth_me(auth_user: dict = Depends(_require_auth)):
 
 @app.get("/courses/suggestions", status_code=status.HTTP_200_OK)
 async def course_suggestions(q: str = Query(default="", description="Optional course filter")):
-    """Return available courses from stored roadmaps and ChromaDB documents."""
+    """Return available courses from stored roadmaps and Pinecone Cloud documents."""
     items = await asyncio.to_thread(ROADMAP.get_course_suggestions, q)
     return {"suggestions": items}
 
@@ -631,7 +633,8 @@ async def submit_assessment_endpoint(request: AssessmentSubmitRequest, auth_user
 
 @app.post("/roadmap/generate", status_code=status.HTTP_201_CREATED, dependencies=[Depends(_require_admin)])
 async def generate_roadmap_endpoint(request: RoadmapGenerateRequest):
-    """Generate and persist a roadmap graph from ChromaDB TOC metadata or LLM curriculum."""
+    """Generate and persist a roadmap graph from Pinecone Cloud TOC metadata or LLM curriculum."""
+    use_toc = request.use_vector_toc if request.use_vector_toc is not None else request.use_chroma_toc
     roadmap = await ROADMAP.generate_roadmap(
         course_title=request.course_title,
         roadmap_id=request.roadmap_id,
@@ -639,7 +642,7 @@ async def generate_roadmap_endpoint(request: RoadmapGenerateRequest):
         course_slug=request.course_slug,
         level=request.level,
         status=request.status,
-        use_chroma_toc=request.use_chroma_toc,
+        use_chroma_toc=use_toc,
         fetch_youtube=request.fetch_youtube,
     )
     return {"status": "success", "roadmap": roadmap}
@@ -647,7 +650,7 @@ async def generate_roadmap_endpoint(request: RoadmapGenerateRequest):
 
 @app.post("/roadmap/generate-all", status_code=status.HTTP_201_CREATED, dependencies=[Depends(_require_admin)])
 async def generate_all_roadmaps_endpoint(request: BatchRoadmapGenerateRequest):
-    """Batch-generate roadmaps for every course in course_catalog and ChromaDB."""
+    """Batch-generate roadmaps for every course in course_catalog and Pinecone Cloud."""
     summary = await ROADMAP.generate_all_roadmaps(
         only_missing=request.only_missing,
         fetch_youtube=request.fetch_youtube,
@@ -660,6 +663,53 @@ async def generate_all_roadmaps_endpoint(request: BatchRoadmapGenerateRequest):
 async def update_roadmap_status_endpoint(roadmap_id: str, request: RoadmapStatusUpdate):
     """Publish or mark a roadmap as draft."""
     updated = await asyncio.to_thread(ROADMAP.update_roadmap_status, roadmap_id, request.status)
+    if updated is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Roadmap '{roadmap_id}' not found.")
+    return {"status": "success", "roadmap": updated}
+
+
+@app.get("/admin/courses", status_code=status.HTTP_200_OK, dependencies=[Depends(_require_admin)])
+async def admin_list_courses_endpoint():
+    """List all courses and roadmaps (published, draft, catalog, Pinecone KB) for Admin management."""
+    courses = await asyncio.to_thread(ROADMAP.list_admin_courses)
+    return {"status": "success", "courses": courses}
+
+
+@app.delete("/admin/courses/{course_slug}", status_code=status.HTTP_200_OK, dependencies=[Depends(_require_admin)])
+async def admin_delete_course_endpoint(
+    course_slug: str,
+    delete_vectors: bool = Query(default=True),
+    delete_s3: bool = Query(default=False),
+):
+    """Cascade-delete a course from roadmaps, course_catalog, profiles, Pinecone Cloud, and optionally S3."""
+    try:
+        result = await asyncio.to_thread(
+            ROADMAP.delete_course_completely,
+            course_slug,
+            delete_vectors,
+            delete_s3,
+        )
+        return {"status": "success", **result}
+    except KeyError as exc:
+        msg = str(exc.args[0]) if exc.args else str(exc)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=msg)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+
+
+@app.delete("/roadmap/{roadmap_id}", status_code=status.HTTP_200_OK, dependencies=[Depends(_require_admin)])
+async def admin_delete_roadmap_endpoint(roadmap_id: str):
+    """Delete a roadmap graph only while preserving course_catalog and Pinecone KB chunks."""
+    removed = await asyncio.to_thread(ROADMAP.delete_roadmap_only, roadmap_id)
+    if removed is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Roadmap '{roadmap_id}' not found.")
+    return {"status": "success", **removed}
+
+
+@app.patch("/admin/roadmaps/{roadmap_id}", status_code=status.HTTP_200_OK, dependencies=[Depends(_require_admin)])
+async def admin_update_roadmap_endpoint(roadmap_id: str, request: RoadmapAdminUpdateRequest):
+    """Update roadmap metadata or module node titles, descriptions, and YouTube links."""
+    updated = await asyncio.to_thread(ROADMAP.update_admin_roadmap, roadmap_id, request.model_dump(exclude_none=True))
     if updated is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Roadmap '{roadmap_id}' not found.")
     return {"status": "success", "roadmap": updated}

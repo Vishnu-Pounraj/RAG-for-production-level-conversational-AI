@@ -931,8 +931,8 @@ class PDFExtractor:
         logger.warning("python-pptx is not installed; using built-in XML parser for .pptx.")
         return self._extract_pptx_via_xml(stream, doc_id=doc_id, display_name=display_name)
 
-    def store_to_chroma(self, persist_directory: str = CONSTANT.CHROMA_DIRS, tenant: str = CONSTANT.CHROMA_TENANT, database: str = CONSTANT.CHROMA_DB):
-        """Process extracted TOC records and store chunked embeddings into ChromaDB."""
+    def store_to_pinecone(self, index_name: str | None = None, **_unused: Any):
+        """Process extracted TOC records and store chunked embeddings into Pinecone Cloud."""
         extracted_records = self.extract_all()
         if not extracted_records:
             logger.warning("No data extracted from files.")
@@ -1024,7 +1024,7 @@ class PDFExtractor:
             logger.warning("No text chunks produced after splitting.")
             return None
 
-        client = get_vector_client(persist_directory=persist_directory)
+        client = get_vector_client(index_name=index_name)
         collection_name = CONSTANT.VECTOR_COLLECTION
         collection = client.get_or_create_collection(name=collection_name)
 
@@ -1036,23 +1036,30 @@ class PDFExtractor:
                 logger.debug(f"Selective delete skipped for '{key_val}': {del_exc}")
 
         logger.info(
-            f"Using Collection: '{collection_name}' (Existing Count: {collection.count()})"
+            f"Using Pinecone Namespace: '{collection_name}' (Existing Count: {collection.count()})"
         )
-
-        embeddings = get_embeddings("all-MiniLM-L6-v2")
 
         ids = [str(uuid.uuid4()) for _ in chunks]
         texts = [chunk.page_content for chunk in chunks]
         metadatas = [chunk.metadata for chunk in chunks]
 
-        logger.info("Generating embeddings for chunks...")
-        embedding_vectors = embeddings.embed_documents(texts)
+        if getattr(collection, "uses_integrated_embed", False):
+            logger.info("Using Pinecone integrated document embeddings; upserting chunks directly...")
+            embedding_vectors = None
+        else:
+            embeddings = get_embeddings("all-MiniLM-L6-v2")
+            logger.info("Generating embeddings for chunks...")
+            embedding_vectors = embeddings.embed_documents(texts)
+
         collection.add(ids=ids, documents=texts, metadatas=metadatas, embeddings=embedding_vectors)
         logger.info(f"ids: {len(ids)} | documents: {len(texts)} | metadatas: {len(metadatas)}")
         logger.info(
-            f"Successfully embedded and stored {len(chunks)} chunks into ChromaDB collection '{collection_name}'!"
+            f"Successfully embedded and stored {len(chunks)} chunks into Pinecone Cloud namespace '{collection_name}'!"
         )
         return collection
+
+    # Backward-compatible alias
+    store_to_chroma = store_to_pinecone
 
 
 if __name__ == "__main__":
@@ -1061,4 +1068,4 @@ if __name__ == "__main__":
     s3_directory = S3_DATA.S3_DIRECTORY.strip("/")
     s3_folder_path = f"s3://{bucket_name}/{s3_directory}/"
     extractor = PDFExtractor(s3_folder_path)
-    extractor.store_to_chroma()
+    extractor.store_to_pinecone()

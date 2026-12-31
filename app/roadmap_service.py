@@ -21,6 +21,7 @@ except ImportError:
     nx = None
 
 from . import constant as CONSTANT
+from . import data_access as S3_DATA
 from . import get_vector_client, mongodb_conn
 from .auth import hash_passcode, verify_passcode
 from .views import get_groq_client, get_latest_student_assessment, get_retriever
@@ -57,6 +58,32 @@ def _slugify(text: str) -> str:
 
 def _youtube_search_url(query: str) -> str:
     return f"https://www.youtube.com/results?search_query={urllib.parse.quote_plus(query)}"
+
+
+def _extract_youtube_video_id(url: str) -> str:
+    """Extract a YouTube 11-character video ID from standard watch, short, or embed URLs."""
+    raw = (url or "").strip()
+    if not raw:
+        return ""
+    try:
+        parsed = urllib.parse.urlparse(raw)
+        host = (parsed.hostname or "").lower()
+        if host.endswith("youtu.be"):
+            vid = parsed.path.strip("/").split("/")[0]
+            return vid if re.fullmatch(r"[A-Za-z0-9_-]{11}", vid) else ""
+        if "youtube.com" in host or "youtube-nocookie.com" in host:
+            qs = urllib.parse.parse_qs(parsed.query)
+            if "v" in qs and qs["v"]:
+                vid = qs["v"][0].strip()
+                if re.fullmatch(r"[A-Za-z0-9_-]{11}", vid):
+                    return vid
+            parts = [p for p in parsed.path.split("/") if p]
+            if len(parts) >= 2 and parts[0] in {"embed", "shorts", "live", "v"}:
+                vid = parts[1]
+                return vid if re.fullmatch(r"[A-Za-z0-9_-]{11}", vid) else ""
+    except Exception:
+        return ""
+    return ""
 
 
 def _load_seed_roadmaps_from_dir(roadmaps_dir: str = CONSTANT.ROADMAPS_DIR) -> list[dict[str, Any]]:
@@ -99,6 +126,8 @@ class _LearningStore:
                     "course_catalog": {},
                     "assessments": {},
                     "assessment_sessions": {},
+                    "deleted_roadmaps": [],
+                    "deleted_courses": [],
                 }
             try:
                 with open(self.local_path, "r", encoding="utf-8") as f:
@@ -110,6 +139,8 @@ class _LearningStore:
                     data.setdefault("course_catalog", {})
                     data.setdefault("assessments", {})
                     data.setdefault("assessment_sessions", {})
+                    data.setdefault("deleted_roadmaps", [])
+                    data.setdefault("deleted_courses", [])
                     return data
             except Exception as exc:
                 logger.warning(f"Failed reading local store {self.local_path}: {exc}")
@@ -120,6 +151,8 @@ class _LearningStore:
                 "course_catalog": {},
                 "assessments": {},
                 "assessment_sessions": {},
+                "deleted_roadmaps": [],
+                "deleted_courses": [],
             }
 
     def _write_local(self, data: dict[str, Any]) -> None:
@@ -131,15 +164,57 @@ class _LearningStore:
     def _mongo_col(self, collection_name: str):
         return mongodb_conn(collection_name=collection_name, db_name=CONSTANT.MONGO_DB_NAME)
 
+    def get_tombstones(self) -> tuple[set[str], set[str]]:
+        local = self._read_local()
+        rms = set(local.get("deleted_roadmaps") or [])
+        courses = set(local.get("deleted_courses") or [])
+        col = self._mongo_col(CONSTANT.ADMIN_STATE_COLLECTION)
+        if col is not None:
+            try:
+                doc = col.find_one({"_id": "tombstones"}) or {}
+                m_rms = set(doc.get("deleted_roadmaps") or [])
+                m_courses = set(doc.get("deleted_courses") or [])
+                if m_rms - rms or m_courses - courses:
+                    rms.update(m_rms)
+                    courses.update(m_courses)
+                    local["deleted_roadmaps"] = sorted(rms)
+                    local["deleted_courses"] = sorted(courses)
+                    self._write_local(local)
+            except Exception as exc:
+                logger.info(f"MongoDB get_tombstones skipped: {exc}")
+        return rms, courses
+
+    def _sync_tombstones_to_mongo(self, deleted_roadmaps: list[str], deleted_courses: list[str]) -> None:
+        col = self._mongo_col(CONSTANT.ADMIN_STATE_COLLECTION)
+        if col is not None:
+            try:
+                col.update_one(
+                    {"_id": "tombstones"},
+                    {"$set": {
+                        "deleted_roadmaps": deleted_roadmaps,
+                        "deleted_courses": deleted_courses,
+                    }},
+                    upsert=True,
+                )
+            except Exception as exc:
+                logger.info(f"MongoDB sync_tombstones skipped: {exc}")
+
     def _ensure_seeded(self) -> None:
         seeds = _load_seed_roadmaps_from_dir()
         if not seeds:
             return
+        deleted_rms, deleted_courses = self.get_tombstones()
         local = self._read_local()
         changed = False
+        active_seeds = []
         for rm in seeds:
-            if rm["roadmap_id"] not in local["roadmaps"]:
-                local["roadmaps"][rm["roadmap_id"]] = rm
+            rm_id = rm["roadmap_id"]
+            c_slug = rm.get("course_slug") or _slugify(rm.get("title", ""))
+            if rm_id in deleted_rms or c_slug in deleted_courses:
+                continue
+            active_seeds.append(rm)
+            if rm_id not in local["roadmaps"]:
+                local["roadmaps"][rm_id] = rm
                 changed = True
         if changed:
             self._write_local(local)
@@ -147,7 +222,7 @@ class _LearningStore:
         col = self._mongo_col(CONSTANT.ROADMAPS_COLLECTION)
         if col is not None:
             try:
-                for rm in seeds:
+                for rm in active_seeds:
                     col.update_one(
                         {"roadmap_id": rm["roadmap_id"]},
                         {"$setOnInsert": rm},
@@ -155,6 +230,127 @@ class _LearningStore:
                     )
             except Exception as exc:
                 logger.info(f"MongoDB roadmaps seed skipped (using local fallback): {exc}")
+
+    def add_tombstones(self, roadmap_ids: list[str] | None = None, course_slugs: list[str] | None = None) -> None:
+        local = self._read_local()
+        rms = set(local.get("deleted_roadmaps") or [])
+        courses = set(local.get("deleted_courses") or [])
+        rms.update(r for r in (roadmap_ids or []) if r)
+        courses.update(c for c in (course_slugs or []) if c)
+        local["deleted_roadmaps"] = sorted(rms)
+        local["deleted_courses"] = sorted(courses)
+        self._write_local(local)
+        self._sync_tombstones_to_mongo(local["deleted_roadmaps"], local["deleted_courses"])
+
+    def clear_tombstones(self, roadmap_ids: list[str] | None = None, course_slugs: list[str] | None = None) -> None:
+        local = self._read_local()
+        rm_drop = set(roadmap_ids or [])
+        c_drop = set(course_slugs or [])
+        local["deleted_roadmaps"] = [r for r in (local.get("deleted_roadmaps") or []) if r not in rm_drop]
+        local["deleted_courses"] = [c for c in (local.get("deleted_courses") or []) if c not in c_drop]
+        self._write_local(local)
+        self._sync_tombstones_to_mongo(local["deleted_roadmaps"], local["deleted_courses"])
+
+    def delete_roadmap(self, roadmap_id: str) -> dict[str, Any] | None:
+        local = self._read_local()
+        removed = local["roadmaps"].pop(roadmap_id, None)
+        suffix = f"::{roadmap_id}"
+        for k in [k for k in list(local["roadmap_progress"].keys()) if k.endswith(suffix)]:
+            local["roadmap_progress"].pop(k, None)
+        tomb_rms = set(local.get("deleted_roadmaps") or [])
+        tomb_rms.add(roadmap_id)
+        local["deleted_roadmaps"] = sorted(tomb_rms)
+        self._write_local(local)
+        self._sync_tombstones_to_mongo(local["deleted_roadmaps"], local.get("deleted_courses") or [])
+
+        rm_col = self._mongo_col(CONSTANT.ROADMAPS_COLLECTION)
+        if rm_col is not None:
+            try:
+                if removed is None:
+                    removed = rm_col.find_one({"roadmap_id": roadmap_id}, {"_id": 0})
+                rm_col.delete_one({"roadmap_id": roadmap_id})
+            except Exception as exc:
+                logger.info(f"MongoDB delete_roadmap skipped: {exc}")
+
+        prog_col = self._mongo_col(CONSTANT.ROADMAP_PROGRESS_COLLECTION)
+        if prog_col is not None:
+            try:
+                prog_col.delete_many({"roadmap_id": roadmap_id})
+            except Exception as exc:
+                logger.info(f"MongoDB delete roadmap_progress skipped: {exc}")
+        return removed
+
+    def delete_course_catalog_entry(self, course_slug: str) -> bool:
+        local = self._read_local()
+        existed_local = local["course_catalog"].pop(course_slug, None) is not None
+        tomb_courses = set(local.get("deleted_courses") or [])
+        tomb_courses.add(course_slug)
+        local["deleted_courses"] = sorted(tomb_courses)
+        self._write_local(local)
+        self._sync_tombstones_to_mongo(local.get("deleted_roadmaps") or [], local["deleted_courses"])
+
+        existed_mongo = False
+        col = self._mongo_col(CONSTANT.COURSE_CATALOG_COLLECTION)
+        if col is not None:
+            try:
+                res = col.delete_one({"course_slug": course_slug})
+                existed_mongo = bool(getattr(res, "deleted_count", 0))
+            except Exception as exc:
+                logger.info(f"MongoDB delete_course_catalog skipped: {exc}")
+        return existed_local or existed_mongo
+
+    def detach_course_from_profiles(self, course_slug: str, roadmap_ids: list[str]) -> int:
+        rm_set = set(roadmap_ids or [])
+        local = self._read_local()
+        updated_uids: set[str] = set()
+        prof_col = self._mongo_col(CONSTANT.USER_PROFILES_COLLECTION)
+
+        def _apply_detach(prof: dict[str, Any]) -> bool:
+            changed = False
+            enrolled = [r for r in (prof.get("enrolled_roadmaps") or []) if r not in rm_set]
+            if enrolled != (prof.get("enrolled_roadmaps") or []):
+                prof["enrolled_roadmaps"] = enrolled
+                changed = True
+            if prof.get("active_roadmap_id") in rm_set or (course_slug and prof.get("active_course_slug") == course_slug):
+                prof["active_roadmap_id"] = enrolled[0] if enrolled else None
+                if not prof["active_roadmap_id"]:
+                    prof["selected_course"] = None
+                    prof["active_course_slug"] = None
+                changed = True
+            return changed
+
+        for uid, prof in list(local["user_profiles"].items()):
+            if _apply_detach(prof):
+                updated_uids.add(uid)
+                if prof_col is not None:
+                    try:
+                        prof_col.update_one({"user_id": uid}, {"$set": prof})
+                    except Exception:
+                        pass
+
+        if prof_col is not None:
+            try:
+                or_clauses: list[dict[str, Any]] = []
+                if rm_set:
+                    or_clauses.append({"active_roadmap_id": {"$in": list(rm_set)}})
+                    or_clauses.append({"enrolled_roadmaps": {"$in": list(rm_set)}})
+                if course_slug:
+                    or_clauses.append({"active_course_slug": course_slug})
+                if or_clauses:
+                    for doc in prof_col.find({"$or": or_clauses}, {"_id": 0}):
+                        uid = doc.get("user_id")
+                        if not uid or uid in updated_uids:
+                            continue
+                        if _apply_detach(doc):
+                            updated_uids.add(uid)
+                            prof_col.update_one({"user_id": uid}, {"$set": doc})
+                            local["user_profiles"][uid] = doc
+            except Exception as exc:
+                logger.info(f"MongoDB detach_course_from_profiles skipped: {exc}")
+
+        if updated_uids:
+            self._write_local(local)
+        return len(updated_uids)
 
     def get_user_profile(self, user_id: str) -> dict[str, Any] | None:
         col = self._mongo_col(CONSTANT.USER_PROFILES_COLLECTION)
@@ -384,17 +580,17 @@ class _LearningStore:
 _store = _LearningStore()
 
 
-def _get_chroma_collection_lightweight():
-    """Open shared ChromaDB collection without initializing heavy embedding/reranker models."""
-    client = get_vector_client(persist_directory=CONSTANT.CHROMA_DIRS)
+def _get_vector_collection_lightweight():
+    """Open shared Pinecone Cloud namespace handle without initializing heavy embedding/reranker models."""
+    client = get_vector_client()
     return client.get_or_create_collection(name=CONSTANT.VECTOR_COLLECTION)
 
 
-def _extract_chroma_toc(course_slug: str | None = None) -> list[dict[str, str]]:
-    """Read all unique hierarchical TOC entries from ChromaDB metadata, optionally scoped to one course."""
+def _extract_vector_toc(course_slug: str | None = None) -> list[dict[str, str]]:
+    """Read all unique hierarchical TOC entries from Pinecone Cloud metadata, optionally scoped to one course."""
     metadatas: list[Any] = []
     try:
-        collection = _get_chroma_collection_lightweight()
+        collection = _get_vector_collection_lightweight()
         total = collection.count()
         if total <= 0:
             return []
@@ -415,7 +611,7 @@ def _extract_chroma_toc(course_slug: str | None = None) -> list[dict[str, str]]:
             if len(batch_metas) < batch_size:
                 break
     except Exception as exc:
-        logger.warning(f"Unable to read ChromaDB TOC metadata: {exc}")
+        logger.warning(f"Unable to read Pinecone TOC metadata: {exc}")
         return []
 
     seen: set[tuple[str, str, str, str, str, str]] = set()
@@ -513,13 +709,15 @@ def _validate_dag_edges(nodes: list[dict[str, Any]], raw_edges: list[dict[str, A
 
 
 def sync_course_catalog(summaries: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
-    """Persist extracted course summaries or derive them from ChromaDB metadata."""
+    """Persist extracted course summaries or derive them from Pinecone vector metadata."""
     if summaries:
+        slugs = [s.get("course_slug") or _slugify(s.get("course_name", "")) for s in summaries if s.get("course_slug") or s.get("course_name")]
+        _store.clear_tombstones(course_slugs=slugs)
         _store.upsert_course_catalog(summaries)
         return summaries
 
     grouped: dict[str, dict[str, Any]] = {}
-    for entry in _extract_chroma_toc():
+    for entry in _extract_vector_toc():
         slug = entry.get("course_slug") or _slugify(entry.get("document_title", ""))
         if not slug:
             continue
@@ -545,8 +743,18 @@ def sync_course_catalog(summaries: list[dict[str, Any]] | None = None) -> list[d
 
 
 def get_course_suggestions(query: str = "") -> list[dict[str, Any]]:
-    """Return available published courses from roadmaps, course_catalog, and ChromaDB documents."""
-    roadmaps = _store.list_roadmaps(include_nodes=False, published_only=True)
+    """Return available published courses from roadmaps, course_catalog, and Pinecone Cloud documents."""
+    all_roadmaps = _store.list_roadmaps(include_nodes=False, published_only=False)
+    roadmaps = [r for r in all_roadmaps if r.get("status", "published") == "published"]
+    published_slugs = {rm.get("course_slug") or _slugify(rm.get("title", "")) for rm in roadmaps}
+    draft_only_slugs = {
+        (rm.get("course_slug") or _slugify(rm.get("title", "")))
+        for rm in all_roadmaps
+        if rm.get("status", "published") != "published"
+    } - published_slugs
+    _, deleted_courses = _store.get_tombstones()
+    hidden_slugs = deleted_courses | draft_only_slugs
+
     q = (query or "").strip().lower()
     suggestions: list[dict[str, Any]] = []
     known_titles: set[str] = set()
@@ -575,7 +783,7 @@ def get_course_suggestions(query: str = "") -> list[dict[str, Any]]:
     for cat in _store.list_course_catalog():
         c_name = cat.get("course_name") or ""
         c_slug = cat.get("course_slug") or _slugify(c_name)
-        if not c_name or c_name.lower() in known_titles or c_slug in known_slugs:
+        if not c_name or c_slug in hidden_slugs or c_name.lower() in known_titles or c_slug in known_slugs:
             continue
         if q and q not in c_name.lower():
             continue
@@ -591,10 +799,10 @@ def get_course_suggestions(query: str = "") -> list[dict[str, Any]]:
             "source_type": "course_catalog",
         })
 
-    for entry in _extract_chroma_toc():
+    for entry in _extract_vector_toc():
         doc_title = entry.get("course_name") or entry.get("document_title")
         c_slug = entry.get("course_slug") or _slugify(doc_title)
-        if not doc_title or doc_title.lower() in known_titles or c_slug in known_slugs:
+        if not doc_title or c_slug in hidden_slugs or doc_title.lower() in known_titles or c_slug in known_slugs:
             continue
         if q and q not in doc_title.lower():
             continue
@@ -607,7 +815,7 @@ def get_course_suggestions(query: str = "") -> list[dict[str, Any]]:
             "level": "Course Material",
             "estimated_hours": 10,
             "tags": ["Uploaded KB"],
-            "source_type": "chroma_kb",
+            "source_type": "pinecone_kb",
         })
 
     return suggestions
@@ -831,7 +1039,7 @@ def _backfill_missing_toc_nodes(
     course_title: str,
     resolved_slug: str,
 ) -> list[dict[str, Any]]:
-    """Ensure every distinct TOC concept from ChromaDB is represented as a node so nothing is omitted from progress."""
+    """Ensure every distinct TOC concept from Pinecone Cloud is represented as a node so nothing is omitted from progress."""
     if not matching_toc:
         return nodes
 
@@ -928,15 +1136,16 @@ async def generate_roadmap(
     fetch_youtube: bool = True,
     assessment_summary: str = "No prior diagnostic assessment recorded.",
 ) -> dict[str, Any]:
-    """Generate a structured learning roadmap from course-scoped ChromaDB TOC metadata + Groq."""
+    """Generate a structured learning roadmap from course-scoped Pinecone TOC metadata + Groq."""
     resolved_slug = _slugify(course_slug or course_title)
     resolved_id = roadmap_id or f"course_{resolved_slug}_v1"
+    _store.clear_tombstones(roadmap_ids=[resolved_id], course_slugs=[resolved_slug])
 
     matching_toc: list[dict[str, str]] = []
     if use_chroma_toc:
-        matching_toc = _extract_chroma_toc(course_slug=resolved_slug)
+        matching_toc = _extract_vector_toc(course_slug=resolved_slug)
         if not matching_toc:
-            all_toc = _extract_chroma_toc()
+            all_toc = _extract_vector_toc()
             matching_toc = [
                 e for e in all_toc
                 if course_title.lower() in (e.get("course_name", "") + " " + e.get("document_title", "") + " " + e.get("chapter", "")).lower()
@@ -1080,7 +1289,7 @@ async def generate_all_roadmaps(
     fetch_youtube: bool = True,
     status: str = "published",
 ) -> dict[str, Any]:
-    """Batch-generate roadmaps for all courses discovered in course_catalog and ChromaDB."""
+    """Batch-generate roadmaps for all courses discovered in course_catalog and Pinecone Cloud."""
     catalog = sync_course_catalog()
     existing = _store.list_roadmaps(include_nodes=False, published_only=False)
     existing_slugs = {rm.get("course_slug") or _slugify(rm.get("title", "")) for rm in existing}
@@ -1118,6 +1327,249 @@ def update_roadmap_status(roadmap_id: str, status: str) -> dict[str, Any] | None
     if roadmap is None:
         return None
     roadmap["status"] = status
+    roadmap["updated_at"] = _utc_now_iso()
+    return _store.save_roadmap(roadmap)
+
+
+def list_admin_courses() -> list[dict[str, Any]]:
+    """List all courses and roadmaps (published, draft, catalog, and Pinecone KB) for Admin management."""
+    _, deleted_courses = _store.get_tombstones()
+    catalog_docs_by_slug: dict[str, list[str]] = {}
+    catalog_by_slug: dict[str, dict[str, Any]] = {}
+    for cat in _store.list_course_catalog():
+        c_name = cat.get("course_name") or ""
+        slug = cat.get("course_slug") or _slugify(c_name)
+        if not slug or slug in deleted_courses:
+            continue
+        catalog_by_slug[slug] = cat
+        catalog_docs_by_slug[slug] = list(cat.get("documents") or [])
+
+    items: dict[str, dict[str, Any]] = {}
+    roadmap_slugs: set[str] = set()
+
+    for rm in _store.list_roadmaps(include_nodes=True, published_only=False):
+        title = rm.get("title") or rm["roadmap_id"]
+        slug = rm.get("course_slug") or _slugify(title)
+        details = rm.get("course_details") or {}
+        roadmap_slugs.add(slug)
+        items[f"rm::{rm['roadmap_id']}"] = {
+            "course_slug": slug,
+            "course_name": title,
+            "roadmap_id": rm["roadmap_id"],
+            "status": rm.get("status", "published"),
+            "level": details.get("level") or "Beginner to Intermediate",
+            "node_count": len(rm.get("nodes") or []),
+            "source_type": rm.get("source_type", "curated"),
+            "has_roadmap": True,
+            "documents": list(catalog_docs_by_slug.get(slug) or []),
+            "updated_at": rm.get("updated_at") or rm.get("created_at") or "",
+        }
+
+    for slug, cat in catalog_by_slug.items():
+        if slug in roadmap_slugs:
+            continue
+        c_name = cat.get("course_name") or ""
+        items[f"cat::{slug}"] = {
+            "course_slug": slug,
+            "course_name": c_name or slug.replace("_", " ").title(),
+            "roadmap_id": None,
+            "status": "kb_only",
+            "level": "Course Material",
+            "node_count": 0,
+            "source_type": "course_catalog",
+            "has_roadmap": False,
+            "documents": list(cat.get("documents") or []),
+            "updated_at": cat.get("updated_at") or "",
+        }
+
+    for entry in _extract_vector_toc():
+        doc_title = entry.get("course_name") or entry.get("document_title") or ""
+        slug = entry.get("course_slug") or _slugify(doc_title)
+        if not slug or slug in deleted_courses or slug in roadmap_slugs or f"cat::{slug}" in items or f"kb::{slug}" in items:
+            continue
+        items[f"kb::{slug}"] = {
+            "course_slug": slug,
+            "course_name": doc_title or slug.replace("_", " ").title(),
+            "roadmap_id": None,
+            "status": "kb_only",
+            "level": "Course Material",
+            "node_count": 0,
+            "source_type": "pinecone_kb",
+            "has_roadmap": False,
+            "documents": [entry.get("document_title")] if entry.get("document_title") else [],
+            "updated_at": "",
+        }
+
+    return sorted(items.values(), key=lambda x: (x.get("course_name") or "").lower())
+
+
+def delete_roadmap_only(roadmap_id: str) -> dict[str, Any] | None:
+    """Remove only the roadmap graph (preserving course_catalog & Pinecone vectors)."""
+    removed = _store.delete_roadmap(roadmap_id)
+    if removed is None:
+        return None
+    c_slug = removed.get("course_slug") or _slugify(removed.get("title", ""))
+    _store.detach_course_from_profiles("", [roadmap_id])
+    return {
+        "roadmap_id": roadmap_id,
+        "course_slug": c_slug,
+        "title": removed.get("title", roadmap_id),
+    }
+
+
+def delete_course_completely(
+    course_slug: str,
+    delete_vectors: bool = True,
+    delete_s3: bool = False,
+) -> dict[str, Any]:
+    """Cascade-remove a course from roadmaps, seeds, course_catalog, profiles, Pinecone, and optionally S3."""
+    clean_slug = _slugify(course_slug)
+    if not clean_slug:
+        raise ValueError("Invalid course slug.")
+
+    matching_roadmaps = [
+        rm for rm in _store.list_roadmaps(include_nodes=False, published_only=False)
+        if (rm.get("course_slug") or _slugify(rm.get("title", ""))) == clean_slug or rm["roadmap_id"] == course_slug
+    ]
+    catalog_entries = {
+        (cat.get("course_slug") or _slugify(cat.get("course_name", ""))): cat
+        for cat in _store.list_course_catalog()
+    }
+    catalog_entry = catalog_entries.get(clean_slug)
+    catalog_docs = list((catalog_entry or {}).get("documents") or [])
+
+    col = None
+    probe_has_vectors = False
+    if delete_vectors:
+        try:
+            col = _get_vector_collection_lightweight()
+            probe = col.get(where={"course_slug": clean_slug}, limit=1, include=[])
+            probe_has_vectors = bool(probe and probe.get("ids"))
+        except Exception as vec_exc:
+            logger.warning(f"Pinecone vector probe skipped for '{clean_slug}': {vec_exc}")
+
+    kb_present = probe_has_vectors
+    if not matching_roadmaps and catalog_entry is None and not kb_present:
+        for entry in _extract_vector_toc(course_slug=clean_slug):
+            entry_slug = entry.get("course_slug") or _slugify(entry.get("course_name") or entry.get("document_title") or "")
+            if entry_slug == clean_slug:
+                kb_present = True
+                break
+
+    if not matching_roadmaps and catalog_entry is None and not kb_present:
+        raise KeyError(f"Course '{course_slug}' not found.")
+
+    removed_roadmaps: list[str] = []
+    for rm in matching_roadmaps:
+        _store.delete_roadmap(rm["roadmap_id"])
+        removed_roadmaps.append(rm["roadmap_id"])
+
+    catalog_removed = _store.delete_course_catalog_entry(clean_slug)
+    _store.add_tombstones(roadmap_ids=removed_roadmaps, course_slugs=[clean_slug])
+    profiles_updated = _store.detach_course_from_profiles(clean_slug, removed_roadmaps)
+
+    vectors_deleted = False
+    if delete_vectors and col is not None and probe_has_vectors:
+        try:
+            col.delete(where={"course_slug": clean_slug})
+            vectors_deleted = True
+            try:
+                get_retriever().refresh_index()
+            except Exception as ref_exc:
+                logger.warning(f"BM25 refresh after course deletion skipped: {ref_exc}")
+        except Exception as vec_exc:
+            logger.warning(f"Pinecone vector cleanup skipped for '{clean_slug}': {vec_exc}")
+
+    s3_deleted_count = 0
+    if delete_s3 and S3_DATA.BUCKET_NAME:
+        base_dir = S3_DATA.S3_DIRECTORY.rstrip("/")
+        prefix = f"{base_dir}/{clean_slug}/"
+        deleted_keys: set[str] = set()
+        try:
+            paginator = S3_DATA.s3_client.get_paginator("list_objects_v2")
+            for page in paginator.paginate(Bucket=S3_DATA.BUCKET_NAME, Prefix=prefix):
+                keys = [{"Key": obj["Key"]} for obj in (page.get("Contents") or [])]
+                if keys:
+                    S3_DATA.s3_client.delete_objects(Bucket=S3_DATA.BUCKET_NAME, Delete={"Objects": keys})
+                    for k in keys:
+                        deleted_keys.add(k["Key"])
+            # Also remove catalog-recorded filenames uploaded without explicit course_name
+            orphan_keys = []
+            for doc_name in catalog_docs:
+                clean_doc = str(doc_name).lstrip("/")
+                if not clean_doc:
+                    continue
+                candidate = clean_doc if clean_doc.startswith(f"{base_dir}/") else f"{base_dir}/{clean_doc}"
+                if candidate not in deleted_keys:
+                    orphan_keys.append({"Key": candidate})
+            if orphan_keys:
+                S3_DATA.s3_client.delete_objects(Bucket=S3_DATA.BUCKET_NAME, Delete={"Objects": orphan_keys})
+                for k in orphan_keys:
+                    deleted_keys.add(k["Key"])
+            s3_deleted_count = len(deleted_keys)
+        except Exception as s3_exc:
+            logger.warning(f"S3 cleanup failed for '{clean_slug}': {s3_exc}")
+
+    return {
+        "course_slug": clean_slug,
+        "removed_roadmaps": removed_roadmaps,
+        "catalog_removed": catalog_removed,
+        "profiles_detached": profiles_updated,
+        "vectors_deleted": vectors_deleted,
+        "s3_deleted_count": s3_deleted_count,
+    }
+
+
+def update_admin_roadmap(roadmap_id: str, payload: dict[str, Any]) -> dict[str, Any] | None:
+    """Update roadmap metadata (title, level, status) and node attributes."""
+    roadmap = _store.get_roadmap(roadmap_id)
+    if roadmap is None:
+        return None
+
+    details = dict(roadmap.get("course_details") or {})
+    if payload.get("title"):
+        new_title = str(payload["title"]).strip()
+        roadmap["title"] = new_title
+        details["title"] = new_title
+    if payload.get("level") is not None:
+        details["level"] = str(payload["level"]).strip() or details.get("level", "Beginner to Intermediate")
+    roadmap["course_details"] = details
+
+    if payload.get("status") in {"draft", "published"}:
+        roadmap["status"] = payload["status"]
+
+    patches = {p["id"]: p for p in (payload.get("nodes") or []) if p.get("id")}
+    if patches:
+        updated_nodes = []
+        for node in roadmap.get("nodes") or []:
+            patch = patches.get(node.get("id"))
+            if patch:
+                if patch.get("title"):
+                    node["title"] = str(patch["title"]).strip()
+                if patch.get("category") is not None:
+                    node["category"] = str(patch["category"]).strip() or node.get("category", "Module")
+                if patch.get("description") is not None:
+                    node["description"] = str(patch["description"]).strip()
+                if patch.get("youtube_url") is not None:
+                    yt_url = str(patch["youtube_url"]).strip()
+                    if yt_url:
+                        parsed_vid = _extract_youtube_video_id(yt_url)
+                        vids = list(node.get("youtube_videos") or [])
+                        if vids:
+                            vids[0] = {**vids[0], "url": yt_url, "video_id": parsed_vid}
+                        else:
+                            vids = [{
+                                "title": f"{node.get('title', 'Lesson')} Tutorial",
+                                "video_id": parsed_vid,
+                                "url": yt_url,
+                                "channel": "YouTube",
+                            }]
+                        node["youtube_videos"] = vids
+                    else:
+                        node["youtube_videos"] = []
+            updated_nodes.append(node)
+        roadmap["nodes"] = updated_nodes
+
     roadmap["updated_at"] = _utc_now_iso()
     return _store.save_roadmap(roadmap)
 
@@ -1292,7 +1744,7 @@ def _build_fallback_assessment_questions(
 
 
 def _collect_course_topics_and_toc(course_title: str) -> tuple[list[str], str]:
-    """Collect concept names and formatted TOC context from existing roadmap or ChromaDB."""
+    """Collect concept names and formatted TOC context from existing roadmap or Pinecone Cloud."""
     resolved_slug = _slugify(course_title)
     existing_rm = _find_matching_roadmap(course_title)
     topics: list[str] = []
@@ -1306,9 +1758,9 @@ def _collect_course_topics_and_toc(course_title: str) -> tuple[list[str], str]:
                 topics.append(title)
                 toc_lines.append(f"- Topic: {title} ({node.get('category', 'Module')}): {desc}")
 
-    matching_toc = _extract_chroma_toc(course_slug=resolved_slug)
+    matching_toc = _extract_vector_toc(course_slug=resolved_slug)
     if not matching_toc:
-        all_toc = _extract_chroma_toc()
+        all_toc = _extract_vector_toc()
         matching_toc = [
             e for e in all_toc
             if course_title.lower() in (e.get("course_name", "") + " " + e.get("document_title", "") + " " + e.get("chapter", "")).lower()
@@ -1850,7 +2302,7 @@ def get_node_detail(roadmap_id: str, node_id: str, user_id: str | None = None) -
     course_slug = merged.get("course_slug") or _slugify(merged.get("title", ""))
 
     try:
-        collection = _get_chroma_collection_lightweight()
+        collection = _get_vector_collection_lightweight()
         has_course_chunks = False
         if collection.count() > 0:
             if course_slug:

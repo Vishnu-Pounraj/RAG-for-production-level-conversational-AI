@@ -17,7 +17,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/static/styles.css?v=corp7" />
+  <link rel="stylesheet" href="/static/styles.css?v=corp14" />
 </head>
 
 <body>
@@ -273,7 +273,7 @@
       <div class="drawer-header">
         <div>
           <h2 id="kbDrawerTitle">Knowledge Base &amp; Settings</h2>
-          <p class="drawer-sub">Upload course files to S3, index ChromaDB, generate roadmaps, and configure API
+          <p class="drawer-sub">Upload course files to S3, index Pinecone Cloud, generate roadmaps, and configure API
             settings.</p>
         </div>
         <button class="btn btn-ghost btn-sm" id="closeKbDrawerBtn" type="button">Close</button>
@@ -314,6 +314,48 @@
           </button>
         </div>
         <div class="kb-status" id="kbStatus" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="drawer-section" id="adminCoursesSection">
+        <div class="admin-section-head">
+          <div class="panel-kicker">Manage Courses &amp; Roadmaps</div>
+          <button class="btn btn-ghost btn-xs" id="refreshAdminCoursesBtn" type="button">Refresh</button>
+        </div>
+        <input type="search" id="adminCoursesSearch" class="kb-input"
+          placeholder="Filter courses or roadmaps..." />
+        <div class="admin-course-list" id="adminCourseList"></div>
+        <div class="kb-status" id="adminManageStatus" role="status" aria-live="polite"></div>
+
+        <form id="adminRoadmapEditor" class="admin-roadmap-editor" hidden>
+          <div class="admin-editor-head">
+            <strong id="editRmHeading">Edit Roadmap</strong>
+            <button class="btn btn-ghost btn-xs" id="cancelAdminRoadmapBtn" type="button">Close</button>
+          </div>
+          <label class="admin-field">
+            <span>Course Title</span>
+            <input type="text" id="editRmTitle" class="kb-input" required />
+          </label>
+          <div class="admin-field-row">
+            <label class="admin-field">
+              <span>Level</span>
+              <input type="text" id="editRmLevel" class="kb-input" placeholder="Beginner" />
+            </label>
+            <label class="admin-field">
+              <span>Visibility</span>
+              <select id="editRmStatus" class="kb-input">
+                <option value="published">Published</option>
+                <option value="draft">Draft (Hidden)</option>
+              </select>
+            </label>
+          </div>
+          <div class="admin-nodes-head">Module Nodes &amp; Video Links</div>
+          <div class="admin-nodes-box thin-scroll" id="editRmNodesBox"></div>
+          <div class="admin-editor-actions">
+            <button class="btn btn-primary btn-sm full-width" id="saveAdminRoadmapBtn" type="submit">
+              Save Roadmap Changes
+            </button>
+          </div>
+        </form>
       </section>
 
       <section class="drawer-section">
@@ -386,10 +428,6 @@
 
       <div class="modal-step" id="loginStep">
         <span class="modal-badge" id="loginBadge" hidden>Sign In</span>
-        <div class="role-switch" id="loginRoleToggle" role="tablist" aria-label="Account role">
-          <button class="role-pill active" type="button" role="tab" aria-selected="true" data-login-role="student">Student</button>
-          <button class="role-pill" type="button" role="tab" aria-selected="false" data-login-role="admin">Admin</button>
-        </div>
         <h2 id="onboardingTitle">Welcome to AI LMS Learning Hub</h2>
         <p class="modal-sub" id="loginSubtitle">Sign in with your Student ID and Passcode / PIN to launch your personalized Learning Hub.</p>
         <form id="loginForm" class="modal-form">
@@ -555,7 +593,7 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=corp7"></script>
+  <script src="/static/app.js?v=corp14"></script>
 </body>
 
 </html>

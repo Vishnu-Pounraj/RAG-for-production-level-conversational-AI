@@ -17,7 +17,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-RUN mkdir -p /app/data /app/chroma_db && chmod -R 777 /app/data /app/chroma_db
+RUN mkdir -p /app/data && chmod -R 777 /app/data
 
 EXPOSE 7860
 

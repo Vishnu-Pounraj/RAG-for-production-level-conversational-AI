@@ -501,7 +501,7 @@ def _pending_citation_holdback(text: str) -> int:
 
 
 def _build_curated_node_fallback_hits(roadmap_id: str | None, node_id: str | None) -> tuple[list[dict], dict | None]:
-    """Return synthetic grounded hit and metadata filter from a roadmap node when ChromaDB has no matching chunks."""
+    """Return synthetic grounded hit and metadata filter from a roadmap node when Pinecone has no matching chunks."""
     if not roadmap_id or not node_id:
         return [], None
     try:
